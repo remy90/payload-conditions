@@ -45,17 +45,25 @@ const labels = (doc: Row) => ({
 
 describe('localized questionnaires', () => {
   let payload: Payload
+  let autoGenerate: boolean | undefined
   beforeAll(async () => {
     const config = await buildConfig({
       secret: 'test',
       localization: { locales: ['en', 'de', 'ja'], defaultLocale: 'en' },
       db: sqliteAdapter({ client: { url: ':memory:' } }),
       plugins: [questionnairePlugin({ localized: true })],
+      typescript: { autoGenerate: false },
     })
+    autoGenerate = config.typescript.autoGenerate
     payload = await getPayload({ config })
   })
   afterAll(async () => {
     await payload.destroy()
+  })
+
+  // Payload spawns a detached generate:types child when this is on. It outlives the run.
+  it('keeps type generation off so no child process leaks', () => {
+    expect(autoGenerate).toBe(false)
   })
 
   const english = {
