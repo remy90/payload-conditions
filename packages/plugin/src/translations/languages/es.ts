@@ -34,6 +34,7 @@ export const es = {
     placeholder: 'Marcador de posición',
     placeholderDescription: 'Se muestra en el cuadro de respuesta vacío',
     maxLength: 'Longitud máxima',
+    multiline: 'Varias líneas',
     pageMatch: 'Mostrar esta página cuando…',
     groupMatch: 'Este grupo coincide cuando…',
     allGroups: 'Todos los grupos coinciden',

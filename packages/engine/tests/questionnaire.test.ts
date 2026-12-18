@@ -143,6 +143,25 @@ describe('questionnaire checks', () => {
     })
   })
 
+  it.each([
+    ['composed and decomposed accents', 'caf\u00e9', 'cafe\u0301'],
+    ['Cyrillic case pairs', 'Красный', 'КРАСНЫЙ'],
+    ['Greek case pairs', 'Άλφα', 'άλφα'],
+  ])('reports duplicateOptionLabel for %s', (_name, first, second) => {
+    const q = clean()
+    q.pages[0].questions[0].answer = {
+      type: 'choice',
+      hasMany: false,
+      options: [
+        { id: 'x', label: first },
+        { id: 'y', label: second },
+      ],
+    }
+    expect(checkQuestionnaire(q)).toContainEqual(
+      expect.objectContaining({ code: 'duplicateOptionLabel', optionId: 'y' }),
+    )
+  })
+
   it('checks Yes/No label duplicates and blank labels on every supported field', () => {
     const q = clean()
     const answer = q.pages[0].questions[0].answer

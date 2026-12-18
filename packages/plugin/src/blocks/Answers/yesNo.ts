@@ -12,7 +12,7 @@ const idField = (name: string): TextField => ({
   hooks: { beforeValidate: [({ value }) => value || crypto.randomUUID()] },
 })
 
-export const yesNoAnswerBlock: Block = {
+export const createYesNoAnswerBlock = (localized = false): Block => ({
   slug: 'yesNo',
   dbName: ({ tableName }) => `${tableName}_yn`,
   labels: { singular: label('yesNo'), plural: label('yesNo') },
@@ -23,12 +23,12 @@ export const yesNoAnswerBlock: Block = {
       type: 'row',
       fields: [
         {
-          ...textField('yesLabel', 'yesLabel', 200, true),
+          ...textField('yesLabel', 'yesLabel', 200, true, localized),
           defaultValue: 'Yes',
           validate: validateYesNoLabel('yesLabel'),
         },
         {
-          ...textField('noLabel', 'noLabel', 200, true),
+          ...textField('noLabel', 'noLabel', 200, true, localized),
           defaultValue: 'No',
           validate: validateYesNoLabel('noLabel'),
         },
@@ -37,4 +37,6 @@ export const yesNoAnswerBlock: Block = {
     idField('yesId'),
     idField('noId'),
   ],
-}
+})
+
+export const yesNoAnswerBlock = createYesNoAnswerBlock()

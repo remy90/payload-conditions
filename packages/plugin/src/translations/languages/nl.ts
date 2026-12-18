@@ -34,6 +34,7 @@ export const nl = {
     placeholder: 'Plaatshouder',
     placeholderDescription: 'Wordt getoond in het lege antwoordveld',
     maxLength: 'Maximale lengte',
+    multiline: 'Meerdere regels',
     pageMatch: 'Toon deze pagina wanneer…',
     groupMatch: 'Deze groep komt overeen wanneer…',
     allGroups: 'Alle groepen overeenkomen',

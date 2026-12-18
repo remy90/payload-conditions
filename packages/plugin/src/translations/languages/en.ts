@@ -34,6 +34,7 @@ export const en = {
     placeholder: 'Placeholder',
     placeholderDescription: 'Shown in the empty answer box',
     maxLength: 'Maximum length',
+    multiline: 'Multiple lines',
     pageMatch: 'Show this page when…',
     groupMatch: 'This group matches when…',
     allGroups: 'All groups match',

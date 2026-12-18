@@ -1,4 +1,5 @@
 import {
+  isUnaryOperator,
   operators,
   type QuestionnaireIssue,
   type QuestionnaireIssueCode,
@@ -158,7 +159,7 @@ export const issueErrors = (
           complete: !!(
             condition.questionId &&
             operators.includes(condition.operator) &&
-            condition.answerId
+            (isUnaryOperator(condition.operator) || condition.answerId)
           ),
         })
       }

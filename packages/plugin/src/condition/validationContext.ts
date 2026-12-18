@@ -10,7 +10,7 @@ import type { TranslationContext } from '../translations/index.js'
 export type ConditionValidationContext = TranslationContext & {
   data?: unknown
   path?: (number | string)[]
-  siblingData?: { questionId?: unknown }
+  siblingData?: { questionId?: unknown; operator?: unknown }
   req?: { context?: Record<string, unknown> }
 }
 const record = (value: unknown): value is Record<string, unknown> =>

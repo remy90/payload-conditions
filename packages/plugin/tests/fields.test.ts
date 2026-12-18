@@ -215,3 +215,44 @@ describe('text field validation', () => {
     expect(validate(42, context)).toBe('Enter text.')
   })
 })
+
+describe('non-Latin labels', () => {
+  it.each([
+    ['Japanese', ['お名前', '年齢', '住所']],
+    ['Arabic', ['الاسم', 'العمر']],
+    ['Cyrillic', ['Имя', 'Возраст']],
+    ['Chinese', ['姓名', '年龄']],
+  ])('derives unique valid names for %s labels', (_script, labels) => {
+    const data = {
+      pages: [
+        {
+          blockType: 'page',
+          questions: labels.map((label) => ({ label, answer: [] })),
+        },
+      ],
+    }
+    fillQuestionNames(data)
+    const names = data.pages[0].questions.map((question) => (question as unknown as { name: string }).name)
+    expect(names).toEqual(['question', ...labels.slice(1).map((_, i) => `question_${i + 2}`)])
+    for (const name of names) expect(validateName(name, {})).toBe(true)
+  })
+})
+
+describe('Unicode label comparison', () => {
+  const options = (labels: string[]) => ({
+    data: { pages: [{ questions: [{ answer: [{ options: labels.map((label) => ({ label })) }] }] }] },
+    path: ['pages', '0', 'questions', '0', 'answer', '0', 'options', '1', 'label'],
+  })
+  it.each([
+    ['composed and decomposed accents', 'caf\u00e9', 'cafe\u0301'],
+    ['Cyrillic case', 'Красный', 'КРАСНЫЙ'],
+    ['Greek case', 'Άλφα', 'άλφα'],
+  ])('rejects duplicate option labels for %s', (_name, first, second) => {
+    expect(validateOptionLabel(second, options([first, second]))).toBe(
+      'Option labels must be unique within a question.',
+    )
+    expect(validateYesNoLabel('yesLabel')(first, { siblingData: { noLabel: second } })).toBe(
+      'Option labels must be unique within a question.',
+    )
+  })
+})

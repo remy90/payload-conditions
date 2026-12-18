@@ -19,6 +19,9 @@ const at = (data: unknown, path: (string | number)[]): unknown =>
     data,
   )
 
+/** Same comparison as the engine's duplicate label check. */
+export const labelKey = (value: string): string => value.normalize('NFC').trim().toLocaleLowerCase()
+
 const isRow = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 
@@ -108,7 +111,7 @@ export const validateOptionLabel = (value: unknown, context: Context): true | st
     : rowArrays(context.data, 'options').find((rows) =>
         rows.some((option) => option.id === context.siblingData?.id),
       )
-  const label = String(value).trim().toLowerCase()
+  const label = labelKey(String(value))
   return Array.isArray(options) &&
     options.some(
       (option, index) =>
@@ -117,7 +120,7 @@ export const validateOptionLabel = (value: unknown, context: Context): true | st
           ? String(index) !== String(path.at(optionLabelFieldPathOffsets.optionIndex))
           : option.id !== context.siblingData?.id) &&
         typeof option.label === 'string' &&
-        option.label.trim().toLowerCase() === label,
+        labelKey(option.label) === label,
     )
     ? translate(context, 'duplicateOptionLabel')
     : true
@@ -130,7 +133,7 @@ export const validateYesNoLabel =
     if (valid !== true) return valid
     const other = context.siblingData?.[key === 'yesLabel' ? 'noLabel' : 'yesLabel']
     return typeof other === 'string' &&
-      other.trim().toLowerCase() === String(value).trim().toLowerCase()
+      labelKey(other) === labelKey(String(value))
       ? translate(context, 'duplicateOptionLabel')
       : true
   }
@@ -145,10 +148,12 @@ export const textField = (
   key: TranslationKey,
   maxLength: number,
   required = false,
+  localized = false,
 ): TextField => ({
   name,
   type: 'text',
   label: label(key),
+  ...(localized ? { localized } : {}),
   required,
   maxLength,
   hooks: { beforeValidate: [trimText] },

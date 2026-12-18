@@ -1,8 +1,8 @@
 import type { Field } from 'payload'
-import allAnswers from '../blocks/Answers/index.js'
+import { createAnswerBlocks } from '../blocks/Answers/index.js'
 import { label } from '../translations/index.js'
 
-export const answer: Field = {
+export const createAnswer = (localized = false): Field => ({
   name: 'answer',
   label: label('answerType'),
   labels: { singular: label('answerType'), plural: label('answerTypes') },
@@ -10,5 +10,7 @@ export const answer: Field = {
   required: true,
   minRows: 1,
   maxRows: 1,
-  blocks: allAnswers,
-}
+  blocks: createAnswerBlocks(localized),
+})
+
+export const answer: Field = createAnswer()

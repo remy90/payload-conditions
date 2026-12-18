@@ -1,10 +1,16 @@
 import type { CollectionConfig } from 'payload'
-import { QuestionnairePage } from '../blocks/questionnairePage.js'
+import { createQuestionnairePage } from '../blocks/questionnairePage.js'
 import { questionnaireBeforeChange } from '../hooks/questionnaireBeforeChange.js'
 import { textField } from '../fields/validation.js'
 import { label } from '../translations/index.js'
 
-export const Questionnaires: CollectionConfig = {
+export type QuestionnairesCollectionOptions = {
+  localized?: boolean
+}
+
+export const createQuestionnairesCollection = ({
+  localized = false,
+}: QuestionnairesCollectionOptions = {}): CollectionConfig => ({
   slug: 'questionnaires',
   labels: { singular: label('questionnaire'), plural: label('questionnaires') },
   hooks: {
@@ -12,11 +18,11 @@ export const Questionnaires: CollectionConfig = {
   },
   admin: { useAsTitle: 'title' },
   fields: [
-    textField('title', 'title', 200, true),
+    textField('title', 'title', 200, true, localized),
     {
       name: 'pages',
       type: 'blocks',
-      blocks: [QuestionnairePage],
+      blocks: [createQuestionnairePage({ localized })],
       minRows: 1,
       required: true,
       label: label('pages'),
@@ -24,4 +30,6 @@ export const Questionnaires: CollectionConfig = {
     },
   ],
   versions: { drafts: true },
-}
+})
+
+export const Questionnaires: CollectionConfig = createQuestionnairesCollection()

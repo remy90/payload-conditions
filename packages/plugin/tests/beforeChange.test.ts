@@ -251,3 +251,67 @@ describe('equalIgnoringUndefined', () => {
     expect(equalIgnoringUndefined(a, b)).toBe(expected)
   })
 })
+
+describe('unary conditions without an answerId', () => {
+  const unaryDocument = () => ({
+    title: 'Survey',
+    pages: [
+      {
+        id: 'p1',
+        blockType: 'page',
+        questions: [
+          question('q1'),
+          question('q2', { blockType: 'text', placeholder: '', maxLength: 100 }),
+        ],
+      },
+      {
+        id: 'p2',
+        blockType: 'page',
+        questions: [question('q3')],
+        conditionGroups: [
+          {
+            id: 'g',
+            match: 'all',
+            conditions: [
+              { id: 'c1', questionId: 'q2', operator: 'is_answered' },
+              { id: 'c2', questionId: 'q2', operator: 'is_empty', answerId: null },
+            ],
+          },
+        ],
+      },
+    ],
+  })
+
+  it('maps the engine contradiction to the operator field of the second condition', async () => {
+    const data = unaryDocument()
+    await expect(run({ ...data, _status: 'published' })).rejects.toMatchObject({
+      data: {
+        errors: expect.arrayContaining([
+          expect.objectContaining({
+            path: 'pages.1.conditionGroups.0.conditions.1.operator',
+            message: 'These conditions cannot all match.',
+          }),
+        ]),
+      },
+    })
+  })
+
+  it('maps unreachablePage for an is_empty condition on a required question', () => {
+    const data = unaryDocument()
+    data.pages[1].conditionGroups![0].conditions = [
+      { id: 'c1', questionId: 'q2', operator: 'is_empty' },
+    ]
+    expect(
+      issueErrors(data, [{ code: 'unreachablePage', message: '', pageId: 'p2' }]).map(
+        (error) => error.path,
+      ),
+    ).toEqual(['pages.1.conditionGroups'])
+  })
+
+  it('accepts valid unary conditions on publish and saves drafts', async () => {
+    const data = unaryDocument()
+    data.pages[1].conditionGroups![0].conditions = [{ id: 'c1', questionId: 'q2', operator: 'is_answered' }]
+    await expect(run({ ...data, _status: 'published' })).resolves.toBeDefined()
+    await expect(run({ ...unaryDocument(), _status: 'draft' })).resolves.toBeDefined()
+  })
+})

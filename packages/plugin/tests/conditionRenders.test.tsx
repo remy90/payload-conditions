@@ -37,7 +37,7 @@ vi.mock('@payloadcms/ui', () => ({
   useField: ({ potentiallyStalePath }: { potentiallyStalePath: string }) => ({
     path: potentiallyStalePath,
     value: store.fields[potentiallyStalePath]?.value ?? null,
-    setValue: () => undefined,
+    setValue: (value: unknown) => setValue(value),
     showError: false,
     disabled: false,
   }),
@@ -55,6 +55,7 @@ vi.mock('@payloadcms/ui', () => ({
 }))
 
 const translator = (key: string) => key
+const setValue = vi.fn()
 
 const { QuestionCondition } = await import('../src/condition/questionCondition/index.js')
 const { OperatorCondition } = await import('../src/condition/operatorCondition/index.js')
@@ -107,6 +108,7 @@ beforeEach(() => {
   store.listeners.clear()
   renders.clear()
   shown.clear()
+  setValue.mockClear()
 })
 afterEach(cleanup)
 
@@ -149,5 +151,30 @@ describe('condition selects subscribe to their own data', () => {
     store.fields = { ...initial(), 'pages.0.questions.0.label': { value: '' } }
     mountAll()
     expect(shown.get(questionPath)).toEqual([{ value: 'q1', label: 'Question 1' }])
+  })
+})
+
+describe('answer select with a unary operator', () => {
+  it.each(['is_answered', 'is_empty'])('renders nothing for %s', (operator) => {
+    store.fields = with_(operatorPath, operator)(store.fields)
+    store.fields = with_(answerPath, null)(store.fields)
+    mountAll()
+    expect(count(answerPath)).toBe(0)
+    expect(setValue).not.toHaveBeenCalled()
+  })
+
+  it('clears a stored answerId once, without looping', () => {
+    store.fields = with_(operatorPath, 'is_answered')(store.fields)
+    mountAll()
+    expect(count(answerPath)).toBe(0)
+    expect(setValue).toHaveBeenCalledTimes(1)
+    expect(setValue).toHaveBeenCalledWith(null)
+  })
+
+  it('shows the select again when the operator changes back', () => {
+    store.fields = with_(operatorPath, 'is_empty')(store.fields)
+    mountAll()
+    setFields(with_(operatorPath, 'equals'))
+    expect(count(answerPath)).toBeGreaterThan(0)
   })
 })

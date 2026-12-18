@@ -244,7 +244,7 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
       for (const option of options) {
         const optionLocation = { ...location, optionId: option.id }
         checkId(option.id, optionLocation)
-        const label = option.label.trim().toLowerCase()
+        const label = option.label.normalize('NFC').trim().toLocaleLowerCase()
         if (!label)
           issues.push({ code: 'blankText', message: 'Enter an option label.', ...optionLocation })
         if (labels.has(label))
