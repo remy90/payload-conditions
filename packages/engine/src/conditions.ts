@@ -1,5 +1,14 @@
-import { operatorsFor, type Answers, type Condition,
-  type ConditionGroup, type Operator, type Page, type Question, type Questionnaire } from './types.js'
+import { hasValue, optionsOf } from './answerValues.js'
+import {
+  operatorsFor,
+  type Answers,
+  type Condition,
+  type ConditionGroup,
+  type Operator,
+  type Page,
+  type Question,
+  type Questionnaire,
+} from './types.js'
 
 export type Entry = {
   question: Question
@@ -21,13 +30,7 @@ export function indexFor(questionnaire: Questionnaire): Index {
     for (const question of page.questions) {
       if (questions.has(question.id)) continue
       const answer = question.answer
-      const optionIds = new Set(
-        answer.type === 'yesNo'
-          ? [answer.yes.id, answer.no.id]
-          : answer.type === 'choice'
-            ? answer.options.map((option) => option.id)
-            : [],
-      )
+      const optionIds = new Set(optionsOf(answer).map((option) => option.id))
       questions.set(question.id, {
         question,
         pagePosition,
@@ -58,10 +61,6 @@ export function membership() {
   }
 }
 export type Contains = ReturnType<typeof membership>
-
-export function hasValue(values: readonly string[] | undefined): boolean {
-  return values?.some((value) => value.trim().length > 0) ?? false
-}
 
 export function conditionMatches(
   condition: Condition,
@@ -127,4 +126,3 @@ export function pageMatches(
   // With nonempty groups, the engine returns false and fails closed.
   return !hasGroup || page.match === 'all'
 }
-

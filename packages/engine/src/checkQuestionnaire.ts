@@ -1,3 +1,4 @@
+import { optionsOf } from './answerValues.js'
 import { labelKey } from './labelKey.js'
 import {
   isUnaryOperator,
@@ -229,12 +230,7 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
       const location = { pageId: page.id, questionId: question.id }
       checkId(question.id, location)
       const answer = question.answer
-      const options =
-        answer.type === 'yesNo'
-          ? [answer.yes, answer.no]
-          : answer.type === 'choice'
-            ? answer.options
-            : []
+      const options = optionsOf(answer)
       if (!sources.has(question.id))
         sources.set(question.id, {
           question,
