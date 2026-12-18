@@ -1,6 +1,6 @@
 {
   "name": "@remy90/payload-conditions-plugin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
   "type": "module",
   "description": "Adds a questionnaire collection with conditional pages to Payload CMS",
