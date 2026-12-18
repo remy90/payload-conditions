@@ -2,7 +2,7 @@ import type { Block } from 'payload'
 import { label } from '../../translations/index.js'
 import { textField, validateOptionLabel } from '../../fields/validation.js'
 
-export const choiceAnswerBlock: Block = {
+export const createChoiceAnswerBlock = (localized = false): Block => ({
   slug: 'choice',
   dbName: ({ tableName }) => `${tableName}_choice`,
   labels: { singular: label('choice'), plural: label('choice') },
@@ -18,7 +18,9 @@ export const choiceAnswerBlock: Block = {
       labels: { singular: label('option'), plural: label('options') },
       minRows: 2,
       required: true,
-      fields: [{ ...textField('label', 'option', 200, true), validate: validateOptionLabel }],
+      fields: [{ ...textField('label', 'option', 200, true, localized), validate: validateOptionLabel }],
     },
   ],
-}
+})
+
+export const choiceAnswerBlock = createChoiceAnswerBlock()

@@ -298,7 +298,7 @@ describe('unary conditions without an answerId', () => {
 
   it('maps unreachablePage for an is_empty condition on a required question', () => {
     const data = unaryDocument()
-    data.pages[1].conditionGroups[0].conditions = [
+    data.pages[1].conditionGroups![0].conditions = [
       { id: 'c1', questionId: 'q2', operator: 'is_empty' },
     ]
     expect(
@@ -310,7 +310,7 @@ describe('unary conditions without an answerId', () => {
 
   it('accepts valid unary conditions on publish and saves drafts', async () => {
     const data = unaryDocument()
-    data.pages[1].conditionGroups[0].conditions = [{ id: 'c1', questionId: 'q2', operator: 'is_answered' }]
+    data.pages[1].conditionGroups![0].conditions = [{ id: 'c1', questionId: 'q2', operator: 'is_answered' }]
     await expect(run({ ...data, _status: 'published' })).resolves.toBeDefined()
     await expect(run({ ...unaryDocument(), _status: 'draft' })).resolves.toBeDefined()
   })

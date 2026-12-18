@@ -2,7 +2,7 @@ import type { Block } from 'payload'
 import { label } from '../../translations/index.js'
 import { textField, validateMaxLength } from '../../fields/validation.js'
 
-export const textAnswerBlock: Block = {
+export const createTextAnswerBlock = (localized = false): Block => ({
   slug: 'text',
   dbName: ({ tableName }) => `${tableName}_text`,
   labels: { singular: label('text'), plural: label('text') },
@@ -10,7 +10,7 @@ export const textAnswerBlock: Block = {
   admin: { disableBlockName: true },
   fields: [
     {
-      ...textField('placeholder', 'placeholder', 200),
+      ...textField('placeholder', 'placeholder', 200, false, localized),
       admin: { description: label('placeholderDescription') },
     },
     { name: 'multiline', type: 'checkbox', label: label('multiline'), defaultValue: false },
@@ -25,4 +25,6 @@ export const textAnswerBlock: Block = {
       validate: validateMaxLength,
     },
   ],
-}
+})
+
+export const textAnswerBlock = createTextAnswerBlock()
