@@ -1,11 +1,11 @@
+// @vitest-environment jsdom
 import { act, renderHook, cleanup } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
-import { fromPayloadQuestionnaire } from '@remy90/payload-conditions-engine/payload'
-import { trip } from '../seed-data'
-import { useQuestionnaire } from './useQuestionnaire'
+import { useQuestionnaire } from '../src/react.js'
+import { tripQuestionnaire } from './tripFixture.js'
 
 afterEach(cleanup)
-const questionnaire = fromPayloadQuestionnaire(trip)
+const questionnaire = tripQuestionnaire
 
 test('excludes requires a multi-select answer and hides dependent pages when the option is selected', () => {
   const document = {
@@ -293,13 +293,15 @@ test('a finished questionnaire stays finished when a swap adds a required page',
         skippable: false,
         match: 'all',
         conditionGroups: [],
-        questions: [{
-          id: 'new-question',
-          name: 'new_question',
-          label: 'A new required question',
-          required: true,
-          answer: { type: 'text', placeholder: '', maxLength: 2000 },
-        }],
+        questions: [
+          {
+            id: 'new-question',
+            name: 'new_question',
+            label: 'A new required question',
+            required: true,
+            answer: { type: 'text', placeholder: '', maxLength: 2000 },
+          },
+        ],
       },
     ],
   })

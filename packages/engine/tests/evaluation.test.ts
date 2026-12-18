@@ -160,15 +160,27 @@ describe('two-level prerequisites', () => {
   })
 
   it('exposes operators for yes/no, single choice, many choices and text', () => {
-    expect(operators).toEqual(['equals', 'not_equals', 'in', 'not_in'])
+    expect(operators).toEqual(['equals', 'not_equals', 'in', 'not_in', 'is_answered', 'is_empty'])
     expect(matchModes).toEqual(['all', 'any'])
-    expect(operatorsFor(yesNoQuestion('a').answer)).toEqual(['equals', 'not_equals'])
+    expect(operatorsFor(yesNoQuestion('a').answer)).toEqual([
+      'equals',
+      'not_equals',
+      'is_answered',
+      'is_empty',
+    ])
     expect(operatorsFor({ type: 'choice', hasMany: false, options: [] })).toEqual([
       'equals',
       'not_equals',
+      'is_answered',
+      'is_empty',
     ])
-    expect(operatorsFor({ type: 'choice', hasMany: true, options: [] })).toEqual(['in', 'not_in'])
-    expect(operatorsFor({ type: 'text', maxLength: 2000 })).toEqual([])
+    expect(operatorsFor({ type: 'choice', hasMany: true, options: [] })).toEqual([
+      'in',
+      'not_in',
+      'is_answered',
+      'is_empty',
+    ])
+    expect(operatorsFor({ type: 'text', maxLength: 2000 })).toEqual(['is_answered', 'is_empty'])
   })
 
   it('evaluates single and multiple choice sources with short and long selections', () => {

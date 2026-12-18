@@ -1,4 +1,5 @@
 import {
+  isUnaryOperator,
   operators,
   type Answer,
   type Condition,
@@ -32,6 +33,7 @@ export type StoredText = {
   blockType?: 'text' | null
   placeholder?: string | null
   maxLength?: number | null
+  multiline?: boolean | null
 }
 // Payload generates interfaces for custom blocks. An any-valued index also
 // accepts those interfaces, which have no index signature of their own.
@@ -106,6 +108,7 @@ function convertAnswer(block: StoredAnswer): Answer | undefined {
         type: 'text',
         ...(source.placeholder == null ? {} : { placeholder: source.placeholder }),
         maxLength: source.maxLength ?? 2000,
+        ...(source.multiline == null ? {} : { multiline: source.multiline }),
       }
     }
     default:
@@ -113,21 +116,37 @@ function convertAnswer(block: StoredAnswer): Answer | undefined {
   }
 }
 
-function convertQuestion(row: StoredQuestion): Question | undefined {
-  const questionId = id(row.id)
-  if (questionId === undefined) return undefined
-  for (const block of row.answer ?? []) {
-    const answer = convertAnswer(block)
-    if (answer)
-      return {
-        id: questionId,
-        name: row.name ?? '',
-        label: row.label ?? '',
-        required: row.required ?? true,
-        answer,
-      }
+/** The first usable answer block of a stored question and its index, scanned once. */
+function firstUsableAnswer(
+  question: StoredQuestion,
+): { index: number; answer: Answer } | undefined {
+  if (id(question.id) === undefined) return undefined
+  const blocks = question.answer ?? []
+  for (let index = 0; index < blocks.length; index++) {
+    const answer = convertAnswer(blocks[index])
+    if (answer !== undefined) return { index, answer }
   }
   return undefined
+}
+
+/**
+ * The index of the answer block the adapter uses for a stored question, or -1 when the adapter
+ * drops the question. A question needs an id and its first usable answer block.
+ */
+export function firstUsableAnswerIndex(question: StoredQuestion): number {
+  return firstUsableAnswer(question)?.index ?? -1
+}
+
+function convertQuestion(row: StoredQuestion): Question | undefined {
+  const usable = firstUsableAnswer(row)
+  if (usable === undefined) return undefined
+  return {
+    id: String(row.id),
+    name: row.name ?? '',
+    label: row.label ?? '',
+    required: row.required ?? true,
+    answer: usable.answer,
+  }
 }
 
 function convertCondition(row: StoredCondition): Condition | undefined {
@@ -137,6 +156,9 @@ function convertCondition(row: StoredCondition): Condition | undefined {
   const answerId = id(row.answerId)
   const operator = operators.find((operator) => operator === row.operator)
   // Empty references fail for every operator, preserving incomplete id-bearing rows.
+  if (questionId !== undefined && operator !== undefined && isUnaryOperator(operator)) {
+    return { id: conditionId, questionId, operator }
+  }
   if (questionId === undefined || answerId === undefined || operator === undefined) {
     return { id: conditionId, questionId: '', operator: 'equals', answerId: '' }
   }

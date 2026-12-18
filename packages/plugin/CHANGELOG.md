@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0 - 2026-12-18
+
+There is no data migration for existing data. Depends on engine `^0.4.0` through `workspace:^`. Regenerate the import map and types after upgrading.
+
+### Added
+
+- Add `localized?: boolean` to `questionnairePlugin`. It localizes `title`, page titles, question labels, Yes and No labels, option labels and placeholders. Ids, names, conditions and settings stay shared, so one logic graph serves every locale. Tested against SQLite with draft and publish under `en`, `de` and `ja`.
+- Export `createQuestionnairePage({ localized })` and `createQuestionnairesCollection({ localized })`. `QuestionnairePage` and `Questionnaires` stay exported and non-localized.
+- Add `collectionOverrides`, which runs after `preview`, `livePreview` and `localized` and returns the final collection.
+- Add the `is_answered` and `is_empty` operators in the admin. Choosing one hides the answer select and clears its value. The server validators accept a condition without an `answerId`.
+- Add a `multiline` checkbox to the Free text block.
+- Bundle admin translations for `de`, `es`, `fr`, `nl`, `pt` and `ja`. The plugin merges the bundled strings for each supported language, falls back to English, and applies your `i18n.translations` on top.
+
+### Changed
+
+- Subscribe each condition select to the rows it reads. Typing in a title or placeholder no longer re-renders every condition select, and translated question options are cached.
+- Cut quadratic work on save and publish: `questionnaireBeforeChange` compares documents without cloning them, `validateName` counts names once per request, and `issueErrors` uses indexed lookups.
+- Compare option labels after Unicode NFC normalization, trimming and locale lowercasing. Questions with labels in non-Latin scripts get names `question`, `question_2` and so on.
+- Keep the peer range at `payload` and `@payloadcms/ui` `^3.94.0`. `definePlugin` first shipped in 3.83.0, so that is a hard lower bound. Releases 3.83 to 3.93 are untested, and the suite runs only against 3.94.0.
+- `versions.drafts.localizeStatus` stays unsupported.
+
+### Fixed
+
+- Resolve plural admin strings in languages without a `_one` form, such as Japanese. The old probe fell back to English.
+- Publishing now rejects pages that can never show because they conflict with the conditions of an earlier page they depend on. The engine's `unreachablePage` check also combines constraints across groups. Existing published questionnaires with such pages fail on their next publish.
+
 ## 0.3.0
 
 This entry covers changes since 0.2.2. Version 1.0.0 was published briefly and withdrawn.

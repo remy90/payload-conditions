@@ -13,13 +13,16 @@ export type IndexedQuestion = {
 type PagesIndex = {
   questions: Map<string, IndexedQuestion>
   eligible: OptionObject[]
+  /** Parallel to `eligible`: true when the question has its own label. */
+  labelled: boolean[]
   ends: number[]
-  before: Map<number, OptionObject[]>
+  before: Map<number, QuestionChoices>
 }
+export type QuestionChoices = { options: OptionObject[]; labelled: boolean[] }
 type ConditionPath = { pages: PagesIndex; pageIndex: number; rowPath: string }
 type Index = { paths: Map<string, ConditionPath> }
 const indexes = new WeakMap<FormState, Index>()
-const empty: OptionObject[] = []
+const empty: QuestionChoices = { options: [], labelled: [] }
 
 const rowString = (
   fields: FormState,
@@ -73,11 +76,19 @@ const readAnswer = (
       options,
     }
   }
+  // This answer only picks operators and has no options. Nothing may read its length.
+  if (type === 'text') return { answer: { type, maxLength: 0 }, options: [] }
   return undefined
 }
 
 const buildPages = (fields: FormState, root: string): PagesIndex => {
-  const pages: PagesIndex = { questions: new Map(), eligible: [], ends: [], before: new Map() }
+  const pages: PagesIndex = {
+    questions: new Map(),
+    eligible: [],
+    labelled: [],
+    ends: [],
+    before: new Map(),
+  }
   const seen = new Set<string>()
   for (let pageIndex = 0; pageIndex < rowCount(fields, root); pageIndex++) {
     const parent = `${root}.${pageIndex}.questions`
@@ -97,11 +108,11 @@ const buildPages = (fields: FormState, root: string): PagesIndex => {
           label: translate({}, value),
         })),
       })
+      const label = stringValue(fields, `${path}.label`)
+      pages.labelled.push(label !== undefined)
       pages.eligible.push({
         value: id,
-        label:
-          stringValue(fields, `${path}.label`) ??
-          translate({}, 'questionNumber', { number: pages.eligible.length + 1 }),
+        label: label ?? translate({}, 'questionNumber', { number: pages.eligible.length + 1 }),
       })
     }
     pages.ends.push(pages.eligible.length)
@@ -137,19 +148,17 @@ export const formIndex = (fields: FormState): Index => {
   return index
 }
 
-export const questionOptions = (fields: FormState, path: string): OptionObject[] => {
+export const questionChoices = (fields: FormState, path: string): QuestionChoices => {
   const context = formIndex(fields).paths.get(path)
   if (!context) return empty
   const { pages, pageIndex } = context
-  let options = pages.before.get(pageIndex)
-  if (!options) {
-    options = pages.eligible.slice(
-      0,
-      pageIndex === 0 ? 0 : (pages.ends[Math.min(pageIndex, pages.ends.length) - 1] ?? 0),
-    )
-    pages.before.set(pageIndex, options)
+  let choices = pages.before.get(pageIndex)
+  if (!choices) {
+    const end = pageIndex === 0 ? 0 : (pages.ends[Math.min(pageIndex, pages.ends.length) - 1] ?? 0)
+    choices = { options: pages.eligible.slice(0, end), labelled: pages.labelled.slice(0, end) }
+    pages.before.set(pageIndex, choices)
   }
-  return options
+  return choices
 }
 
 export const selectedQuestion = (

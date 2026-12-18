@@ -2,8 +2,9 @@
 
 import { SelectInput, useField, useFormFields, useTranslation } from '@payloadcms/ui'
 import type { TextFieldClientComponent } from 'payload'
-import { useMemo } from 'react'
-import { buildAnswerOptions } from '../options.js'
+import { isUnaryOperator } from '@remy90/payload-conditions-engine'
+import { useEffect, useMemo } from 'react'
+import { answerFingerprint, answerOptionsFrom } from '../selectors.js'
 import { selectedOptionValue } from '../helper.js'
 import { translate } from '../../translations/index.js'
 
@@ -12,8 +13,17 @@ export const AnswerCondition: TextFieldClientComponent = ({ path: fieldPath, fie
     potentiallyStalePath: fieldPath,
   })
   const { t } = useTranslation()
-  const fields = useFormFields(([fields]) => fields)
-  const options = useMemo(() => buildAnswerOptions(fields, path), [fields, path])
+  const fingerprint = useFormFields(([fields]) => answerFingerprint(fields, path))
+  const options = useMemo(() => answerOptionsFrom(fingerprint), [fingerprint])
+  const operatorPath = `${path.slice(0, path.lastIndexOf('.'))}.operator`
+  const unary = useFormFields(([fields]) => isUnaryOperator(fields[operatorPath]?.value))
+  const stored = value ? value : null
+  const clearable = unary && stored !== null && !readOnly && !disabled
+  useEffect(() => {
+    if (clearable) setValue(null)
+  }, [clearable, setValue])
+
+  if (unary) return null
 
   return (
     <SelectInput

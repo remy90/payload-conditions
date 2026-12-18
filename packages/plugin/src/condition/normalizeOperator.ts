@@ -5,6 +5,8 @@ const equivalents: Record<Operator, Operator> = {
   not_equals: 'not_in',
   in: 'equals',
   not_in: 'not_equals',
+  is_answered: 'is_answered',
+  is_empty: 'is_empty',
 }
 
 /** Equivalent operators preserve membership semantics when selection settings change. */

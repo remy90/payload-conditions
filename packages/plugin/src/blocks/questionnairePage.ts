@@ -1,5 +1,5 @@
 import { operators } from '@remy90/payload-conditions-engine'
-import { questions } from '../fields/questions.js'
+import { createQuestions } from '../fields/questions.js'
 import { matchField } from '../fields/questionAnswerCondition.js'
 import type { Block } from 'payload'
 import { validateConditionOperator } from '../condition/validateOperator.js'
@@ -7,7 +7,9 @@ import { validateConditionAnswer } from '../condition/validateAnswer.js'
 import { textField } from '../fields/validation.js'
 import { label } from '../translations/index.js'
 
-export const QuestionnairePage: Block = {
+export const createQuestionnairePage = ({
+  localized = false,
+}: { localized?: boolean } = {}): Block => ({
   slug: 'page',
   interfaceName: 'QuestionnairePage',
   admin: {
@@ -16,7 +18,7 @@ export const QuestionnairePage: Block = {
   dbName: ({ tableName }) => `${tableName}_page`,
   labels: { plural: label('pages'), singular: label('page') },
   fields: [
-    { ...textField('blockName', 'pageTitle', 120), admin: { disabled: true } },
+    { ...textField('blockName', 'pageTitle', 120, false, localized), admin: { disabled: true } },
     {
       name: 'skippable',
       type: 'checkbox',
@@ -24,7 +26,7 @@ export const QuestionnairePage: Block = {
       label: label('skippable'),
       admin: { description: label('skippableDescription') },
     },
-    questions,
+    createQuestions(localized),
     matchField('pageMatch', { all: 'allGroups', any: 'anyGroup' }),
     {
       type: 'array',
@@ -70,7 +72,6 @@ export const QuestionnairePage: Block = {
               type: 'text',
               label: label('answer'),
               name: 'answerId',
-              required: true,
               validate: validateConditionAnswer,
               admin: {
                 components: { Field: '@remy90/payload-conditions-plugin/client#AnswerCondition' },
@@ -81,4 +82,6 @@ export const QuestionnairePage: Block = {
       ],
     },
   ],
-}
+})
+
+export const QuestionnairePage: Block = createQuestionnairePage()

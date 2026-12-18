@@ -1,5 +1,6 @@
 import type { Config } from 'payload'
 import { describe, expect, it } from 'vitest'
+import { ja } from '../src/translations/languages/ja.js'
 import { questionnairePlugin, Questionnaires } from '../src/index.js'
 
 const baseConfig: Config = {
@@ -54,5 +55,70 @@ describe('questionnairePlugin', () => {
     expect(result.i18n?.translations?.en).toMatchObject({
       'plugin-questionnaire': { title: 'Survey title', pages: 'Pages' },
     })
+  })
+
+  it('adds the bundled language for each supported language and English for the rest', async () => {
+    const result = await questionnairePlugin()({
+      ...baseConfig,
+      i18n: {
+        supportedLanguages: { en: {}, ja: {}, sv: {} } as never,
+        translations: { ja: { 'plugin-questionnaire': { title: '題名' } } },
+      },
+    })
+    const translations = result.i18n?.translations as Record<string, Record<string, any>>
+    expect(translations.ja['plugin-questionnaire']).toMatchObject({
+      title: '題名',
+      pages: ja['plugin-questionnaire'].pages,
+    })
+    expect(translations.sv['plugin-questionnaire'].pages).toBe('Pages')
+    expect(translations.en['plugin-questionnaire'].pages).toBe('Pages')
+  })
+})
+
+describe('collectionOverrides', () => {
+  const run = async (options: Parameters<typeof questionnairePlugin>[0]) => {
+    const config = await questionnairePlugin(options)({ ...baseConfig, collections: [] })
+    return config.collections![0]
+  }
+
+  it('overrides slug, access and admin group, and adds a field and a hook', async () => {
+    const access = { read: () => true }
+    const hook = () => undefined
+    const collection = await run({
+      collectionOverrides: (base) => ({
+        ...base,
+        slug: 'surveys',
+        access,
+        admin: { ...base.admin, group: 'Content' },
+        fields: [...base.fields, { name: 'description', type: 'text' }],
+        hooks: { ...base.hooks, afterRead: [hook] },
+      }),
+    })
+    expect(collection.slug).toBe('surveys')
+    expect(collection.access).toBe(access)
+    expect(collection.admin).toMatchObject({ group: 'Content', useAsTitle: 'title' })
+    expect(collection.fields.map((field) => 'name' in field && field.name)).toContain('description')
+    expect(collection.hooks?.afterRead).toEqual([hook])
+    expect(collection.hooks?.beforeChange).toHaveLength(1)
+  })
+
+  it('runs after preview, livePreview and localized are applied', async () => {
+    const seen: unknown[] = []
+    await run({
+      preview: () => '/preview',
+      livePreview: { url: '/live' },
+      localized: true,
+      collectionOverrides: (base) => {
+        seen.push(base.admin?.preview, base.admin?.livePreview)
+        const title = base.fields.find((field) => 'name' in field && field.name === 'title')
+        seen.push(title && 'localized' in title && title.localized)
+        return base
+      },
+    })
+    expect(seen).toEqual([expect.any(Function), { url: '/live' }, true])
+  })
+
+  it('keeps the default collection when no override is given', async () => {
+    expect(await run({})).toEqual(Questionnaires)
   })
 })

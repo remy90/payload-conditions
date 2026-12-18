@@ -1,11 +1,11 @@
 import {
+  isUnaryOperator,
   operators,
   type QuestionnaireIssue,
   type QuestionnaireIssueCode,
 } from '@remy90/payload-conditions-engine'
 import {
-  fromPayloadQuestionnaire,
-  type StoredAnswer,
+  firstUsableAnswerIndex,
   type StoredQuestionnaire,
 } from '@remy90/payload-conditions-engine/payload'
 import type { ValidationFieldError } from 'payload'
@@ -44,6 +44,10 @@ type Location = {
   path: string
   complete?: boolean
 }
+const conditionKey = (pageId: string, groupId?: string, conditionId?: string) =>
+  JSON.stringify([pageId, groupId, conditionId])
+const pageKey = (pageId: string, questionId?: string, optionId?: string) =>
+  JSON.stringify([pageId, questionId, optionId])
 const id = (value: unknown): string | undefined =>
   value == null || value === '' ? undefined : String(value)
 
@@ -99,25 +103,14 @@ export const issueErrors = (
     locations.push({ pageId, path })
     addId(pageId, `${path}.id`)
     for (const [q, question] of (page.questions ?? []).entries()) {
-      // Use the adapter's row eligibility so discarded draft rows cannot shift duplicate paths.
-      const adapted = fromPayloadQuestionnaire({
-        pages: [{ id: '_', blockType: 'page', questions: [question] }],
-      })
-      if (!adapted.pages[0]?.questions.length) continue
+      const answerIndex = firstUsableAnswerIndex(question)
+      if (answerIndex === -1) continue
       const questionId = String(question.id)
       const questionPath = `${path}.questions.${q}`
       locations.push({ pageId, questionId, path: questionPath })
       addId(questionId, `${questionPath}.id`)
-      const a = question.answer.findIndex(
-        (answer: StoredAnswer) =>
-          answer.blockType === 'choice' ||
-          answer.blockType === 'text' ||
-          (answer.blockType === 'yesNo' &&
-            id(answer.yesId) !== undefined &&
-            id(answer.noId) !== undefined),
-      )
-      const answer = question.answer[a]
-      const answerPath = `${questionPath}.answer.${a}`
+      const answer = question.answer![answerIndex]
+      const answerPath = `${questionPath}.answer.${answerIndex}`
       if (answer.blockType === 'yesNo') {
         for (const key of ['yes', 'no'] as const) {
           const optionId = String(answer[`${key}Id`])
@@ -149,10 +142,22 @@ export const issueErrors = (
           complete: !!(
             condition.questionId &&
             operators.includes(condition.operator) &&
-            condition.answerId
+            (isUnaryOperator(condition.operator) || condition.answerId)
           ),
         })
       }
+    }
+  }
+  const byCondition = new Map<string, Location>()
+  const byPage = new Map<string, Location>()
+  for (const location of locations) {
+    if (location.pageId === undefined) continue
+    if (location.groupId !== undefined) {
+      const key = conditionKey(location.pageId, location.groupId, location.conditionId)
+      if (!byCondition.has(key)) byCondition.set(key, location)
+    } else {
+      const key = pageKey(location.pageId, location.questionId, location.optionId)
+      if (!byPage.has(key)) byPage.set(key, location)
     }
   }
   const duplicates = new Map([...ids].map(([id, paths]) => [id, paths.slice(1)]))
@@ -164,24 +169,19 @@ export const issueErrors = (
       const target = issue.optionId ?? issue.questionId ?? issue.pageId
       path = target === undefined ? undefined : duplicates.get(target)?.shift()
     } else if (issue.conditionId !== undefined || issue.groupId !== undefined) {
-      const location = locations.find(
-        (location) =>
-          location.pageId === issue.pageId &&
-          location.groupId === issue.groupId &&
-          location.conditionId === issue.conditionId,
-      )
+      const location =
+        issue.pageId === undefined
+          ? undefined
+          : byCondition.get(conditionKey(issue.pageId, issue.groupId, issue.conditionId))
       if (location?.complete === false) continue
       const field = conditionFields[issue.code]
       if (!field) continue
       path = location && `${location.path}.${field}`
     } else if (issue.code === 'unreachablePage') {
-      const location = locations.find(
-        (location) =>
-          location.pageId === issue.pageId &&
-          location.questionId === issue.questionId &&
-          location.optionId === issue.optionId &&
-          location.groupId === undefined,
-      )
+      const location =
+        issue.pageId === undefined
+          ? undefined
+          : byPage.get(pageKey(issue.pageId, issue.questionId, issue.optionId))
       path = location && `${location.path}.conditionGroups`
     }
     if (path)

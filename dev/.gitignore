@@ -4,3 +4,6 @@ node_modules/
 *.db-*
 *.tsbuildinfo
 next-env.d.ts
+showcase/out/
+showcase/next-env.d.ts
+showcase/.next/

@@ -1,3 +1,4 @@
+import { labelKey } from '@remy90/payload-conditions-engine'
 import type { FieldHook, TextField } from 'payload'
 import {
   label,
@@ -10,6 +11,7 @@ type Context = TranslationContext & {
   data?: unknown
   path?: (string | number)[]
   siblingData?: Record<string, unknown>
+  req?: { context?: Record<string, unknown> }
 }
 const at = (data: unknown, path: (string | number)[]): unknown =>
   path.reduce<unknown>(
@@ -35,6 +37,39 @@ const rowArrays = (data: unknown, key: string): Record<string, unknown>[][] => {
   )
 }
 
+const nameCountsKey = '__questionnairePluginNameCounts'
+
+const countNames = (pages: unknown[]): Map<string, number> => {
+  const counts = new Map<string, number>()
+  for (const page of pages) {
+    if (!isRow(page) || !Array.isArray(page.questions)) continue
+    for (const question of page.questions) {
+      if (!isRow(question) || typeof question.name !== 'string') continue
+      const name = question.name.trim()
+      counts.set(name, (counts.get(name) ?? 0) + 1)
+    }
+  }
+  return counts
+}
+
+// Payload runs this validator once per question. The counts live in the request, keyed by the
+// pages array, so a publish counts the names once for the whole document.
+const requestNameCounts = (pages: unknown[], req: Context['req']): Map<string, number> => {
+  if (!req?.context) return countNames(pages)
+  let cache = req.context[nameCountsKey]
+  if (!(cache instanceof WeakMap)) {
+    cache = new WeakMap<object, Map<string, number>>()
+    req.context[nameCountsKey] = cache
+  }
+  const counts = cache as WeakMap<object, Map<string, number>>
+  let result = counts.get(pages)
+  if (!result) {
+    result = countNames(pages)
+    counts.set(pages, result)
+  }
+  return result
+}
+
 export const validateName = (value: unknown, context: Context): true | string => {
   const valid = textValidator({ required: true, maxLength: 64 })(value, context)
   if (valid !== true) return valid
@@ -54,24 +89,15 @@ export const validateName = (value: unknown, context: Context): true | string =>
   }
   const path = context.path
   const pages = at(context.data, path.slice(0, nameFieldPathOffsets.pageIndex))
-  if (Array.isArray(pages)) {
-    for (const [p, page] of pages.entries()) {
-      for (const [q, question] of (Array.isArray(page?.questions)
-        ? page.questions
-        : []
-      ).entries()) {
-        if (!isRow(question)) continue
-        if (
-          String(p) === String(path.at(nameFieldPathOffsets.pageIndex)) &&
-          String(q) === String(path.at(nameFieldPathOffsets.questionIndex))
-        )
-          continue
-        if (typeof question.name === 'string' && question.name.trim() === name)
-          return translate(context, 'duplicateName')
-      }
-    }
-  }
-  return true
+  if (!Array.isArray(pages)) return true
+  const own = at(pages, [
+    String(path.at(nameFieldPathOffsets.pageIndex)),
+    'questions',
+    String(path.at(nameFieldPathOffsets.questionIndex)),
+  ])
+  const ownName = isRow(own) && typeof own.name === 'string' ? own.name.trim() : undefined
+  const count = requestNameCounts(pages, context.req).get(name) ?? 0
+  return count - (ownName === name ? 1 : 0) > 0 ? translate(context, 'duplicateName') : true
 }
 
 export const validateOptionLabel = (value: unknown, context: Context): true | string => {
@@ -83,7 +109,7 @@ export const validateOptionLabel = (value: unknown, context: Context): true | st
     : rowArrays(context.data, 'options').find((rows) =>
         rows.some((option) => option.id === context.siblingData?.id),
       )
-  const label = String(value).trim().toLowerCase()
+  const label = labelKey(String(value))
   return Array.isArray(options) &&
     options.some(
       (option, index) =>
@@ -92,7 +118,7 @@ export const validateOptionLabel = (value: unknown, context: Context): true | st
           ? String(index) !== String(path.at(optionLabelFieldPathOffsets.optionIndex))
           : option.id !== context.siblingData?.id) &&
         typeof option.label === 'string' &&
-        option.label.trim().toLowerCase() === label,
+        labelKey(option.label) === label,
     )
     ? translate(context, 'duplicateOptionLabel')
     : true
@@ -104,8 +130,7 @@ export const validateYesNoLabel =
     const valid = textValidator({ required: true, maxLength: 200 })(value, context)
     if (valid !== true) return valid
     const other = context.siblingData?.[key === 'yesLabel' ? 'noLabel' : 'yesLabel']
-    return typeof other === 'string' &&
-      other.trim().toLowerCase() === String(value).trim().toLowerCase()
+    return typeof other === 'string' && labelKey(other) === labelKey(String(value))
       ? translate(context, 'duplicateOptionLabel')
       : true
   }
@@ -120,10 +145,12 @@ export const textField = (
   key: TranslationKey,
   maxLength: number,
   required = false,
+  localized = false,
 ): TextField => ({
   name,
   type: 'text',
   label: label(key),
+  ...(localized ? { localized } : {}),
   required,
   maxLength,
   hooks: { beforeValidate: [trimText] },

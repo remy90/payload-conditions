@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "incremental": false },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "../src/seed-data.ts", "../src/demo-ui/*.tsx"],
+  "exclude": ["node_modules", "out"]
+}

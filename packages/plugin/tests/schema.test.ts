@@ -1,7 +1,12 @@
 import type { Field } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { operators } from '@remy90/payload-conditions-engine'
-import { Questionnaires, QuestionnairePage } from '../src/index.js'
+import {
+  Questionnaires,
+  QuestionnairePage,
+  createQuestionnairePage,
+  createQuestionnairesCollection,
+} from '../src/index.js'
 import { yesNoAnswerBlock } from '../src/blocks/Answers/yesNo.js'
 import { choiceAnswerBlock } from '../src/blocks/Answers/choice.js'
 import { textAnswerBlock } from '../src/blocks/Answers/text.js'
@@ -90,5 +95,58 @@ describe('stored schema', () => {
     expect(yes.admin.hidden).toBe(true)
     expect(no.admin.hidden).toBe(true)
     expect(yes.defaultValue()).not.toBe(no.defaultValue())
+  })
+})
+
+describe('localized option', () => {
+  const collect = (fields: Field[], prefix = ''): Record<string, boolean> =>
+    Object.fromEntries(
+      fields.flatMap((field): [string, boolean][] => {
+        if (field.type === 'row') return Object.entries(collect(field.fields, prefix))
+        if (!('name' in field) || !field.name) return []
+        const path = `${prefix}${field.name}`
+        const own: [string, boolean][] = [[path, !!('localized' in field && field.localized)]]
+        if (field.type === 'array')
+          return [...own, ...Object.entries(collect(field.fields, `${path}.`))]
+        if (field.type === 'blocks')
+          return [
+            ...own,
+            ...field.blocks.flatMap((block) =>
+              typeof block === 'string'
+                ? []
+                : Object.entries(collect(block.fields, `${path}.${block.slug}.`)),
+            ),
+          ]
+        return own
+      }),
+    )
+
+  it('keeps the exported collection and page non-localized', () => {
+    expect(Object.values(collect(Questionnaires.fields)).some(Boolean)).toBe(false)
+    // Factories build fresh closures, so compare shapes with functions as their source text.
+    const shape = (value: unknown) =>
+      JSON.stringify(value, (_key, item) => (typeof item === 'function' ? String(item) : item))
+    expect(shape(Questionnaires)).toBe(shape(createQuestionnairesCollection({ localized: false })))
+    expect(shape(QuestionnairePage)).toBe(shape(createQuestionnairePage({ localized: false })))
+    expect(shape(QuestionnairePage)).toBe(shape(createQuestionnairePage()))
+  })
+
+  it('localizes exactly the display strings', () => {
+    const localized = Object.entries(
+      collect(createQuestionnairesCollection({ localized: true }).fields),
+    )
+      .filter(([, value]) => value)
+      .map(([path]) => path)
+    expect(localized.sort()).toEqual(
+      [
+        'title',
+        'pages.page.blockName',
+        'pages.page.questions.label',
+        'pages.page.questions.answer.yesNo.yesLabel',
+        'pages.page.questions.answer.yesNo.noLabel',
+        'pages.page.questions.answer.choice.options.label',
+        'pages.page.questions.answer.text.placeholder',
+      ].sort(),
+    )
   })
 })

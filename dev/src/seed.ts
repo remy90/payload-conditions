@@ -1,7 +1,9 @@
 import { getPayload } from 'payload'
 import config from './payload.config.js'
-import { trip } from './seed-data.js'
+import { feedback, locales, trip } from './seed-data.js'
 import { fromPayloadQuestionnaire } from '@remy90/payload-conditions-engine/payload'
+import type { Questionnaire } from './payload-types.js'
+import type { Locale } from './seed-data.js'
 import assert from 'node:assert/strict'
 import { validationFixtures } from './validation-fixtures.js'
 
@@ -9,8 +11,11 @@ function savedIds(value: unknown, path = ''): [string, unknown][] {
   if (!value || typeof value !== 'object') return []
   return Object.entries(value).flatMap(([key, child]) => {
     const childPath = `${path}.${key}`
+    // Unary conditions store no answerId, and the database reads it back as null.
     return ['id', 'yesId', 'noId', 'questionId', 'answerId'].includes(key)
-      ? [[childPath, child] as [string, unknown]]
+      ? child == null
+        ? []
+        : [[childPath, child] as [string, unknown]]
       : savedIds(child, childPath)
   })
 }
@@ -26,27 +31,58 @@ try {
       collection: 'users',
       data: { email: 'demo@example.com', password: 'demo' },
     })
-  const existing = await payload.find({
-    collection: 'questionnaires',
-    where: { title: { equals: trip.title } },
-    draft: true,
-  })
-  const data = { title: trip.title, pages: trip.pages, _status: 'published' as const }
-  const saved = existing.docs[0]
-    ? await payload.update({ collection: 'questionnaires', id: existing.docs[0].id, data })
-    : await payload.create({ collection: 'questionnaires', data })
-  const read = await payload.findByID({ collection: 'questionnaires', id: saved.id, draft: false })
-  // Check every page, question, option and condition reference through the public adapter.
-  const expected = fromPayloadQuestionnaire(trip)
-  const actual = fromPayloadQuestionnaire(read)
-  assert.deepEqual(actual.pages, expected.pages)
-  // The adapter omits group and condition row ids, so verify those on the stored tree too.
-  assert.deepEqual(
-    Object.fromEntries(savedIds(read.pages)),
-    Object.fromEntries(savedIds(trip.pages)),
-  )
-  assert.equal(read._status, 'published')
+  const upsert = async (
+    source: Pick<Questionnaire, 'title' | 'pages'>,
+    findTitle: string,
+    locale: Locale,
+  ) => {
+    const existing = await payload.find({
+      collection: 'questionnaires',
+      where: { title: { equals: findTitle } },
+      draft: true,
+      locale: 'en',
+    })
+    const data = { title: source.title, pages: source.pages, _status: 'published' as const }
+    return existing.docs[0]
+      ? payload.update({ collection: 'questionnaires', id: existing.docs[0].id, data, locale })
+      : payload.create({ collection: 'questionnaires', data, locale })
+  }
+  const verify = async (
+    id: number | string,
+    source: Pick<Questionnaire, 'title' | 'pages'>,
+    locale: Locale,
+  ) => {
+    const read = await payload.findByID({
+      collection: 'questionnaires',
+      id,
+      draft: false,
+      locale,
+    })
+    // Check every page, question, option and condition reference through the public adapter.
+    assert.deepEqual(fromPayloadQuestionnaire(read).pages, fromPayloadQuestionnaire(source).pages)
+    // The adapter omits group and condition row ids, so verify those on the stored tree too.
+    assert.deepEqual(
+      Object.fromEntries(savedIds(read.pages)),
+      Object.fromEntries(savedIds(source.pages)),
+    )
+    assert.equal(read._status, 'published')
+  }
+
+  // The trip questionnaire has English text only.
+  const saved = await upsert(trip, trip.title, 'en')
+  await verify(saved.id, trip, 'en')
   payload.logger.info(`Seeded and verified: /q/${saved.id}`)
+
+  // The feedback questionnaire has the same ids and conditions in every locale.
+  const english = feedback('en')
+  let feedbackId: number | string | undefined
+  for (const locale of locales) {
+    const source = feedback(locale)
+    const doc = await upsert(source, english.title, locale)
+    feedbackId = doc.id
+    await verify(doc.id, source, locale)
+  }
+  payload.logger.info(`Seeded and verified in ${locales.join(', ')}: /q/${feedbackId}`)
   if (process.env.DEMO_VALIDATION_FIXTURES === '1') {
     for (const fixture of validationFixtures()) {
       const existing = await payload.find({

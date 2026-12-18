@@ -143,6 +143,25 @@ describe('questionnaire checks', () => {
     })
   })
 
+  it.each([
+    ['composed and decomposed accents', 'caf\u00e9', 'cafe\u0301'],
+    ['Cyrillic case pairs', 'Красный', 'КРАСНЫЙ'],
+    ['Greek case pairs', 'Άλφα', 'άλφα'],
+  ])('reports duplicateOptionLabel for %s', (_name, first, second) => {
+    const q = clean()
+    q.pages[0].questions[0].answer = {
+      type: 'choice',
+      hasMany: false,
+      options: [
+        { id: 'x', label: first },
+        { id: 'y', label: second },
+      ],
+    }
+    expect(checkQuestionnaire(q)).toContainEqual(
+      expect.objectContaining({ code: 'duplicateOptionLabel', optionId: 'y' }),
+    )
+  })
+
   it('checks Yes/No label duplicates and blank labels on every supported field', () => {
     const q = clean()
     const answer = q.pages[0].questions[0].answer
@@ -336,17 +355,106 @@ describe('questionnaire checks', () => {
     },
   )
 
-  it('ignores empty groups for reachability and keeps constraints in separate groups independent', () => {
+  it('ignores empty groups for reachability', () => {
     const q = clean()
     q.pages[1].match = 'any'
     q.pages[1].conditionGroups = [{ match: 'all', conditions: [] }]
     expect(checkQuestionnaire(q).some((issue) => issue.code === 'unreachablePage')).toBe(false)
-    q.pages[1].match = 'all'
-    q.pages[1].conditionGroups = [
-      { match: 'all', conditions: [condition('a')] },
-      { match: 'all', conditions: [condition('a', 'no')] },
-    ]
+  })
+
+  const unreachable = (q: Questionnaire) =>
+    checkQuestionnaire(q)
+      .filter((issue) => issue.code === 'unreachablePage')
+      .map((issue) => issue.pageId)
+  const text = (id: string) => ({
+    ...yesNoQuestion(id),
+    answer: { type: 'text' as const, maxLength: 20 },
+  })
+  const not = (questionId: string, answerId: string): Condition => ({
+    questionId,
+    operator: 'not_equals',
+    answerId,
+  })
+
+  it('reports a page that contradicts the conditions of its source page', () => {
+    const q = clean()
+    q.pages[1].conditionGroups[0].conditions = [not('a', 'yes')]
+    q.pages.push(page('C', [text('c')], [condition('b', 'b_yes'), condition('a')]))
+    expect(checkQuestionnaire(q)).toEqual([
+      { code: 'unreachablePage', pageId: 'C', message: expect.any(String) },
+    ])
+    q.pages[2].conditionGroups[0].conditions[1] = condition('a', 'no')
     expect(checkQuestionnaire(q)).toEqual([])
+  })
+
+  it('carries inherited conditions through a chain of pages', () => {
+    const q = clean()
+    q.pages[1].conditionGroups[0].conditions = [not('a', 'yes')]
+    const c = {
+      ...yesNoQuestion('c'),
+      answer: {
+        type: 'yesNo' as const,
+        yes: { id: 'c_yes', label: 'Yes' },
+        no: { id: 'c_no', label: 'No' },
+      },
+    }
+    q.pages.push(
+      page('C', [c], [condition('b', 'b_yes')]),
+      page('D', [text('d')], [condition('c', 'c_yes'), condition('a')]),
+    )
+    expect(unreachable(q)).toEqual(['D'])
+  })
+
+  it('keeps a page reachable through another alternative of an any group', () => {
+    const q = clean()
+    q.pages[1].conditionGroups[0].conditions = [not('a', 'yes')]
+    const target = page('C', [text('c')], [condition('b', 'b_yes'), condition('a')])
+    target.conditionGroups[0].match = 'any'
+    q.pages.push(target)
+    expect(checkQuestionnaire(q)).toEqual([])
+    target.conditionGroups.push({ match: 'all', conditions: [condition('a')] })
+    expect(checkQuestionnaire(q)).toEqual([])
+    target.conditionGroups[1].conditions = [condition('a', 'no')]
+    target.conditionGroups[0].conditions = [condition('b', 'b_yes')]
+    target.conditionGroups.push({ match: 'all', conditions: [condition('a')] })
+    target.match = 'any'
+    expect(checkQuestionnaire(q)).toEqual([])
+  })
+
+  it.each(['all', 'any'] as const)(
+    'combines constraints across the groups of an %s page',
+    (match) => {
+      const q = clean()
+      q.pages[1].match = match
+      q.pages[1].conditionGroups = [
+        { match: 'all', conditions: [condition('a')] },
+        { match: 'all', conditions: [condition('a', 'no')] },
+      ]
+      expect(unreachable(q)).toEqual(match === 'all' ? ['B'] : [])
+      expect(checkQuestionnaire(q).some((issue) => issue.code === 'contradiction')).toBe(false)
+    },
+  )
+
+  it('reports a page whose conditions rule out every option', () => {
+    const q = clean()
+    q.pages[1].conditionGroups[0].conditions = [not('a', 'yes'), not('a', 'no')]
+    expect(unreachable(q)).toEqual(['B'])
+    q.pages[1].conditionGroups[0].conditions = [not('a', 'yes')]
+    expect(unreachable(q)).toEqual([])
+    q.pages[0].questions[0].answer = {
+      type: 'choice',
+      hasMany: true,
+      options: [
+        { id: 'yes', label: 'Yes' },
+        { id: 'no', label: 'No' },
+      ],
+    }
+    q.pages[1].conditionGroups[0].conditions = ['yes', 'no'].map((answerId) => ({
+      questionId: 'a',
+      operator: 'not_in',
+      answerId,
+    }))
+    expect(unreachable(q)).toEqual(['B'])
   })
 
   it('reports noPages', () => {

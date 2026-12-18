@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ValidationError, type CollectionBeforeChangeHook } from 'payload'
 import { questionnaireBeforeChange } from '../src/hooks/questionnaireBeforeChange.js'
 import { issueErrors } from '../src/hooks/issueErrors.js'
@@ -228,5 +228,98 @@ describe('publish gating and inline ValidationError', () => {
     }
     const result = await run({ ...data, _status: 'published' })
     expect(result.pages[1].conditionGroups[0].conditions[0].operator).toBe('equals')
+  })
+})
+
+describe('unary conditions without an answerId', () => {
+  const unaryDocument = () => ({
+    title: 'Survey',
+    pages: [
+      {
+        id: 'p1',
+        blockType: 'page',
+        questions: [
+          question('q1'),
+          question('q2', { blockType: 'text', placeholder: '', maxLength: 100 }),
+        ],
+      },
+      {
+        id: 'p2',
+        blockType: 'page',
+        questions: [question('q3')],
+        conditionGroups: [
+          {
+            id: 'g',
+            match: 'all',
+            conditions: [
+              { id: 'c1', questionId: 'q2', operator: 'is_answered' },
+              { id: 'c2', questionId: 'q2', operator: 'is_empty', answerId: null },
+            ],
+          },
+        ],
+      },
+    ],
+  })
+
+  it('maps the engine contradiction to the operator field of the second condition', async () => {
+    const data = unaryDocument()
+    await expect(run({ ...data, _status: 'published' })).rejects.toMatchObject({
+      data: {
+        errors: expect.arrayContaining([
+          expect.objectContaining({
+            path: 'pages.1.conditionGroups.0.conditions.1.operator',
+            message: 'These conditions cannot all match.',
+          }),
+        ]),
+      },
+    })
+  })
+
+  it('maps unreachablePage for an is_empty condition on a required question', () => {
+    const data = unaryDocument()
+    data.pages[1].conditionGroups![0].conditions = [
+      { id: 'c1', questionId: 'q2', operator: 'is_empty' },
+    ]
+    expect(
+      issueErrors(data, [{ code: 'unreachablePage', message: '', pageId: 'p2' }]).map(
+        (error) => error.path,
+      ),
+    ).toEqual(['pages.1.conditionGroups'])
+  })
+
+  it('accepts valid unary conditions on publish and saves drafts', async () => {
+    const data = unaryDocument()
+    data.pages[1].conditionGroups![0].conditions = [
+      { id: 'c1', questionId: 'q2', operator: 'is_answered' },
+    ]
+    await expect(run({ ...data, _status: 'published' })).resolves.toBeDefined()
+    await expect(run({ ...unaryDocument(), _status: 'draft' })).resolves.toBeDefined()
+  })
+})
+
+describe('unchanged saves', () => {
+  it('does not clone the stored document when the blocks are unchanged', async () => {
+    const original = document()
+    const spy = vi.spyOn(globalThis, 'structuredClone')
+    try {
+      await run(JSON.parse(JSON.stringify(original)), { drafts: true }, original)
+      expect(spy.mock.calls.filter(([value]) => value === original)).toHaveLength(0)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('still compares against the repaired stored document when the blocks differ raw', async () => {
+    const original = document()
+    delete (original.pages[0].questions[0].answer[0] as Record<string, unknown>).yesId
+    const incoming = JSON.parse(JSON.stringify(original))
+    incoming.pages[0].questions[0].answer[0].yesId = 'q1-yes'
+    const spy = vi.spyOn(globalThis, 'structuredClone')
+    try {
+      await run(incoming, { drafts: true }, original)
+      expect(spy.mock.calls.filter(([value]) => value === original)).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

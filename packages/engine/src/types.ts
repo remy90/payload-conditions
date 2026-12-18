@@ -1,12 +1,24 @@
-export const operators = ['equals', 'not_equals', 'in', 'not_in'] as const
+export const operators = [
+  'equals',
+  'not_equals',
+  'in',
+  'not_in',
+  'is_answered',
+  'is_empty',
+] as const
 export type Operator = (typeof operators)[number]
+export const unaryOperators = ['is_answered', 'is_empty'] as const
+export type UnaryOperator = (typeof unaryOperators)[number]
+export function isUnaryOperator(operator: unknown): operator is UnaryOperator {
+  return unaryOperators.some((known) => known === operator)
+}
 export const matchModes = ['all', 'any'] as const
 export type Match = (typeof matchModes)[number]
 export type Option = { id: string; label: string }
 export type Answer =
   | { type: 'yesNo'; yes: Option; no: Option }
   | { type: 'choice'; hasMany: boolean; options: Option[] }
-  | { type: 'text'; placeholder?: string; maxLength: number }
+  | { type: 'text'; placeholder?: string; maxLength: number; multiline?: boolean }
 export type Question = {
   id: string
   name: string
@@ -14,7 +26,8 @@ export type Question = {
   required: boolean
   answer: Answer
 }
-export type Condition = { id?: string; questionId: string; operator: Operator; answerId: string }
+// Unary operators (is_answered, is_empty) take no answerId and ignore one if present.
+export type Condition = { id?: string; questionId: string; operator: Operator; answerId?: string }
 export type ConditionGroup = { id?: string; match: Match; conditions: Condition[] }
 export type Page = {
   id: string
@@ -67,9 +80,10 @@ export type QuestionnaireIssue = {
   conditionId?: string
 }
 
-const singleOperators = ['equals', 'not_equals'] as const
-const multipleOperators = ['in', 'not_in'] as const
+const singleOperators = ['equals', 'not_equals', 'is_answered', 'is_empty'] as const
+const multipleOperators = ['in', 'not_in', 'is_answered', 'is_empty'] as const
 export function operatorsFor(answer: Answer): readonly Operator[] {
+  if (answer.type === 'text') return unaryOperators
   if (answer.type !== 'yesNo' && answer.type !== 'choice') return []
   return answer.type === 'choice' && answer.hasMany ? multipleOperators : singleOperators
 }

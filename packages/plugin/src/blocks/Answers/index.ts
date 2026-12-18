@@ -1,6 +1,10 @@
 import type { Block } from 'payload'
-import { yesNoAnswerBlock } from './yesNo.js'
-import { textAnswerBlock } from './text.js'
-import { choiceAnswerBlock } from './choice.js'
+import { createYesNoAnswerBlock } from './yesNo.js'
+import { createTextAnswerBlock } from './text.js'
+import { createChoiceAnswerBlock } from './choice.js'
 
-export default [yesNoAnswerBlock, choiceAnswerBlock, textAnswerBlock] satisfies Block[]
+export const createAnswerBlocks = (localized = false): Block[] => [
+  createYesNoAnswerBlock(localized),
+  createChoiceAnswerBlock(localized),
+  createTextAnswerBlock(localized),
+]

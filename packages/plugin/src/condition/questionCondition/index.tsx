@@ -3,7 +3,8 @@
 import { SelectInput, useField, useForm, useFormFields, useTranslation } from '@payloadcms/ui'
 import type { TextFieldClientComponent } from 'payload'
 import { useMemo } from 'react'
-import { buildQuestionOptions } from '../options.js'
+import { labelQuestionOptions } from '../options.js'
+import { questionChoicesFrom, questionFingerprint } from '../selectors.js'
 import { questionChangeFields, selectedOptionValue } from '../helper.js'
 import { translate } from '../../translations/index.js'
 
@@ -16,9 +17,12 @@ export const QuestionCondition: TextFieldClientComponent = ({
     potentiallyStalePath: fieldPath,
   })
   const { t } = useTranslation()
-  const fields = useFormFields(([fields]) => fields)
-  const { dispatchFields, setModified } = useForm()
-  const options = useMemo(() => buildQuestionOptions(fields, path, { t }), [fields, path, t])
+  const fingerprint = useFormFields(([fields]) => questionFingerprint(fields, path))
+  const { dispatchFields, getFields, setModified } = useForm()
+  const options = useMemo(
+    () => labelQuestionOptions(questionChoicesFrom(fingerprint), { t }),
+    [fingerprint, t],
+  )
 
   return (
     <SelectInput
@@ -33,7 +37,7 @@ export const QuestionCondition: TextFieldClientComponent = ({
       isClearable
       onChange={(option) => {
         const nextValue = selectedOptionValue(option)
-        const formState = questionChangeFields(fields, path, value, nextValue)
+        const formState = questionChangeFields(getFields(), path, value, nextValue)
         if (Object.keys(formState).length) {
           dispatchFields({ type: 'UPDATE_MANY', formState })
           setModified(true)

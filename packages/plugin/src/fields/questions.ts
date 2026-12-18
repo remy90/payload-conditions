@@ -1,9 +1,9 @@
 import type { Field } from 'payload'
-import { answer } from './answer.js'
+import { createAnswer } from './answer.js'
 import { label } from '../translations/index.js'
 import { textField, validateName } from './validation.js'
 
-export const questions: Field = {
+export const createQuestions = (localized = false): Field => ({
   name: 'questions',
   dbName: ({ tableName }) => `${tableName}_q`,
   label: label('questions'),
@@ -13,7 +13,7 @@ export const questions: Field = {
   required: true,
   fields: [
     {
-      ...textField('label', 'question', 500, true),
+      ...textField('label', 'question', 500, true, localized),
       admin: { description: label('questionDescription') },
     },
     { ...textField('name', 'name', 64, true), validate: validateName },
@@ -24,9 +24,11 @@ export const questions: Field = {
       label: label('required'),
       admin: { description: label('requiredDescription') },
     },
-    answer,
+    createAnswer(localized),
   ],
   admin: {
     components: { RowLabel: '@remy90/payload-conditions-plugin/client#QuestionRowLabel' },
   },
-}
+})
+
+export const questions: Field = createQuestions()

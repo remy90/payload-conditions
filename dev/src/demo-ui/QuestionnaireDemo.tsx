@@ -7,9 +7,13 @@ import {
   fromPayloadQuestionnaire,
   type StoredQuestionnaire,
 } from '@remy90/payload-conditions-engine/payload'
-import { useQuestionnaire } from '../receiver/useQuestionnaire'
-import { answerLabels, explainPages } from '../receiver/explain'
-import type { Question, AnswerIssue } from '@remy90/payload-conditions-engine'
+import { useQuestionnaire } from '@remy90/payload-conditions-engine/react'
+import {
+  answerLabels,
+  explainPages,
+  type Question,
+  type AnswerIssue,
+} from '@remy90/payload-conditions-engine'
 import styles from './demo.module.css'
 
 type Props = { document: StoredQuestionnaire; logicOpen: boolean }
@@ -51,16 +55,29 @@ function AnswerInput({
         {question.label} {!question.required && <span className={styles.optional}>Optional</span>}
       </legend>
       {answer.type === 'text' ? (
-        <textarea
-          aria-label={question.label}
-          aria-invalid={!!message}
-          value={values[0] ?? ''}
-          placeholder={answer.placeholder}
-          rows={2}
-          onChange={(event) =>
-            setAnswer(question.id, event.target.value ? [event.target.value] : [])
-          }
-        />
+        answer.multiline ? (
+          <textarea
+            aria-label={question.label}
+            aria-invalid={!!message}
+            value={values[0] ?? ''}
+            placeholder={answer.placeholder}
+            rows={3}
+            onChange={(event) =>
+              setAnswer(question.id, event.target.value ? [event.target.value] : [])
+            }
+          />
+        ) : (
+          <input
+            type="text"
+            aria-label={question.label}
+            aria-invalid={!!message}
+            value={values[0] ?? ''}
+            placeholder={answer.placeholder}
+            onChange={(event) =>
+              setAnswer(question.id, event.target.value ? [event.target.value] : [])
+            }
+          />
+        )
       ) : (
         <div className={styles.options}>
           {options.map((option) => (

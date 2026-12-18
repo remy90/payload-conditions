@@ -5,7 +5,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
-const secret = process.env.PAYLOAD_SECRET ||
+const secret =
+  process.env.PAYLOAD_SECRET ||
   (process.env.DEMO_LOCALHOST === '1' ? 'localhost-demo-only-change-before-deploying' : undefined)
 if (!secret) {
   throw new Error('PAYLOAD_SECRET is required. Set DEMO_LOCALHOST=1 only for the localhost demo.')
@@ -21,9 +22,11 @@ export default buildConfig({
   db: sqliteAdapter({
     client: { url: process.env.DEMO_DATABASE_URL || `file:${path.resolve(dirname, '../demo.db')}` },
   }),
+  localization: { locales: ['en', 'de', 'ja'], defaultLocale: 'en' },
   collections: [{ slug: 'users', auth: true, fields: [] }],
   plugins: [
     questionnairePlugin({
+      localized: true,
       preview: (doc) => `/q/${doc.id}?preview=1`,
       livePreview: {
         url: ({ data }) => `/q/${data.id}?preview=1`,

@@ -1,4 +1,4 @@
-import { trip } from './seed-data'
+import { feedback, trip } from './seed-data'
 
 // Drafts for repeating the publish checks in the admin.
 export function validationFixtures() {
@@ -50,7 +50,15 @@ export function validationFixtures() {
   name.pages[0].questions[0].label = 'Your favourite destination?'
   name.pages[0].questions[0].name = ''
 
-  return [blank, duplicate, empty, contradiction, unreachable, longTitle, name].map(
+  const unary = feedback('en')
+  unary.title = 'Check answered and empty'
+  unary.pages[2].conditionGroups![0].conditions.push({
+    id: 'conflicting-unary-condition',
+    questionId: 'comment',
+    operator: 'is_empty',
+  })
+
+  return [blank, duplicate, empty, contradiction, unreachable, longTitle, name, unary].map(
     (fixture, index) => {
       // SQLite row ids are unique across documents, including draft copies.
       const prefixIds = (value: unknown) => {
