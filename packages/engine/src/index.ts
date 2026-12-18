@@ -1,5 +1,17 @@
 export * from './types.js'
 export { checkQuestionnaire } from './checkQuestionnaire.js'
+export { answersFromRecord, answersToRecord, type AnswerRecord } from './records.js'
+export {
+  answerLabels,
+  defaultOperatorLabels,
+  explainPages,
+  type AnswerLabel,
+  type ConditionExplanation,
+  type ExplainOptions,
+  type GroupExplanation,
+  type OperatorLabels,
+  type PageExplanation,
+} from './explain.js'
 import { indexFor, membership, pageMatches } from './conditions.js'
 import type { AnswerIssue, Answers, Questionnaire } from './types.js'
 

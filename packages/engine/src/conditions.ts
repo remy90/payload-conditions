@@ -1,4 +1,5 @@
-import { operatorsFor, type Answers, type Condition, type Operator, type Page, type Question, type Questionnaire } from './types.js'
+import { operatorsFor, type Answers, type Condition,
+  type ConditionGroup, type Operator, type Page, type Question, type Questionnaire } from './types.js'
 
 export type Entry = {
   question: Question
@@ -92,6 +93,21 @@ export function conditionMatches(
   }
 }
 
+export function groupMatches(
+  group: ConditionGroup,
+  pagePosition: number,
+  index: Index,
+  answers: Answers,
+  contains: Contains,
+): boolean {
+  for (const condition of group.conditions) {
+    const result = conditionMatches(condition, pagePosition, index, answers, contains)
+    if (group.match === 'all' && !result) return false
+    if (group.match === 'any' && result) return true
+  }
+  return group.match === 'all'
+}
+
 export function pageMatches(
   page: Page,
   position: number,
@@ -103,18 +119,7 @@ export function pageMatches(
   for (const group of page.conditionGroups) {
     if (group.conditions.length === 0) continue
     hasGroup = true
-    let matched = group.match === 'all'
-    for (const condition of group.conditions) {
-      const result = conditionMatches(condition, position, index, answers, contains)
-      if (group.match === 'all' && !result) {
-        matched = false
-        break
-      }
-      if (group.match === 'any' && result) {
-        matched = true
-        break
-      }
-    }
+    const matched = groupMatches(group, position, index, answers, contains)
     if (page.match === 'all' && !matched) return false
     if (page.match === 'any' && matched) return true
   }
