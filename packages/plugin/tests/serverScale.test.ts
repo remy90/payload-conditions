@@ -47,25 +47,39 @@ const questionnaire = (pageCount: number) => ({
   })),
 })
 
-const smallPages = 200
+const smallPages = 50
 const largePages = 800
-const growth = (largePages * questionsPerPage) / (smallPages * questionsPerPage)
-// Linear work grows by `growth`. Quadratic work grows by `growth ** 2`.
-const limit = growth * 2.5
+const growth = largePages / smallPages
+// Linear work grows by `growth` (16). Quadratic work grows by `growth ** 2` (256).
+// The limit sits between the two, closer to linear, because GC cost grows with heap size and CPU load adds noise.
+const limit = growth * 6
 
-const fastest = (run: () => void, rounds = 9): number => {
-  run()
-  let best = Infinity
-  for (let round = 0; round < rounds; round++) {
+const minimumSampleMs = 20
+const samples = 9
+const warmUpMs = 100
+
+// Time per call in ms. Each sample repeats the work until it lasts long enough to swamp timer noise.
+const timePerCall = (run: () => void): number => {
+  // Warm up so the JIT has optimised the code before anything is timed.
+  for (const start = performance.now(); performance.now() - start < warmUpMs; ) run()
+  let repeats = 1
+  for (;;) {
     const start = performance.now()
-    run()
-    best = Math.min(best, performance.now() - start)
+    for (let i = 0; i < repeats; i++) run()
+    if (performance.now() - start >= minimumSampleMs) break
+    repeats *= 2
   }
-  return best
+  const times: number[] = []
+  for (let sample = 0; sample < samples; sample++) {
+    const start = performance.now()
+    for (let i = 0; i < repeats; i++) run()
+    times.push((performance.now() - start) / repeats)
+  }
+  return Math.min(...times)
 }
 
 const ratio = (work: (pageCount: number) => () => void) =>
-  fastest(work(largePages)) / Math.max(fastest(work(smallPages)), 0.5)
+  timePerCall(work(largePages)) / timePerCall(work(smallPages))
 
 it('validates question names in linear time', () => {
   const ratioOfNames = ratio((pageCount) => {
