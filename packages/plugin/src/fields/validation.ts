@@ -1,3 +1,4 @@
+import { labelKey } from '@remy90/payload-conditions-engine'
 import type { FieldHook, TextField } from 'payload'
 import {
   label,
@@ -18,9 +19,6 @@ const at = (data: unknown, path: (string | number)[]): unknown =>
       value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined,
     data,
   )
-
-/** Same comparison as the engine's duplicate label check. */
-export const labelKey = (value: string): string => value.normalize('NFC').trim().toLocaleLowerCase()
 
 const isRow = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
