@@ -1,5 +1,19 @@
 # Payload conditions
 
+![Editing a conditional questionnaire in Payload and watching the frontend update](docs/media/demo-preview.gif)
+
+**[Try the live demo](<LIVE_DEMO_URL>)**
+
+<details>
+<summary>Watch full 40s walkthrough (live rule editing + localization)</summary>
+
+<!-- Replace this video src with the github.com/user-attachments URL GitHub gives you when you drag the MP4 into the web editor. -->
+<video src="docs/media/demo-40s-captioned.mp4" controls muted playsinline width="100%"></video>
+
+[Download the MP4](docs/media/demo-40s-captioned.mp4) if the player doesn't load.
+
+</details>
+
 Conditional questionnaires for Payload CMS. Editors build pages that show or hide based on earlier answers. Your frontend runs the same rules with a small, dependency-free engine.
 
 ## Features
