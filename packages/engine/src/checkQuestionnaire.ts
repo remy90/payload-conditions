@@ -1,4 +1,5 @@
 import {
+  isUnaryOperator,
   operatorsFor,
   type Condition,
   type Question,
@@ -7,6 +8,8 @@ import {
 } from './types.js'
 
 type Constraints = {
+  answered: boolean
+  empty: boolean
   equals?: string
   notEquals: Set<string>
   inside: Set<string>
@@ -16,11 +19,17 @@ type Constraints = {
 function contradicts(condition: Condition, constraints: Map<string, Constraints>): boolean {
   let state = constraints.get(condition.questionId)
   if (!state) {
-    state = { notEquals: new Set(), inside: new Set(), outside: new Set() }
+    state = { answered: false, empty: false, notEquals: new Set(), inside: new Set(), outside: new Set() }
     constraints.set(condition.questionId, state)
   }
-  const answer = condition.answerId
+  const answer = condition.answerId ?? ''
   switch (condition.operator) {
+    case 'is_answered':
+      state.answered = true
+      return state.empty
+    case 'is_empty':
+      state.empty = true
+      return state.answered
     case 'equals': {
       const conflict =
         (state.equals !== undefined && state.equals !== answer) || state.notEquals.has(answer)
@@ -49,13 +58,17 @@ type Atom = {
   positive: boolean
   single: boolean
   optionCount: number
+  /** Unary atoms constrain whether the question has an answer, not which one. */
+  unary?: 'answered' | 'empty'
+  /** The atom can never hold, such as is_empty on a required question that is always shown. */
+  impossible?: boolean
 }
 type Formula = Atom | { all: boolean; children: Formula[] }
 /** A number is a page position whose own formula must hold. */
 type Goals = { goal: Formula | number; next: Goals | undefined }
 type Store = {
   pages: Set<number>
-  states: Map<string, { positive: Set<string>; negative: Set<string> }>
+  states: Map<string, { positive: Set<string>; negative: Set<string>; answered: Set<true>; empty: Set<true> }>
   /** Alternating sets and the values added to them, for undoing a failed branch. */
   trail: unknown[]
 }
@@ -70,12 +83,30 @@ function undo(store: Store, length: number) {
 }
 
 function constrain(atom: Atom, store: Store): boolean {
+  if (atom.impossible) return false
   let state = store.states.get(atom.questionId)
   if (!state) {
-    state = { positive: new Set(), negative: new Set() }
+    state = { positive: new Set(), negative: new Set(), answered: new Set(), empty: new Set() }
     store.states.set(atom.questionId, state)
   }
-  const { positive, negative } = state
+  const { positive, negative, answered, empty } = state
+  if (atom.unary === 'empty') {
+    // Every other condition on the question needs an answer.
+    if (answered.size || positive.size || negative.size) return false
+    if (!empty.size) {
+      empty.add(true)
+      store.trail.push(empty, true)
+    }
+    return true
+  }
+  if (empty.size) return false
+  if (atom.unary === 'answered') {
+    if (!answered.size) {
+      answered.add(true)
+      store.trail.push(answered, true)
+    }
+    return true
+  }
   const answer = atom.answerId
   if (atom.positive) {
     if (negative.has(answer)) return false
@@ -129,8 +160,10 @@ function unreachablePages(formulas: (Formula | undefined)[]): number[] {
           if (formula) goals = { goal: formula, next: goals }
         }
       } else if (goal.children === undefined) {
-        possible = !unreachable.has(goal.source) && constrain(goal, store)
-        if (possible) goals = { goal: goal.source, next: goals }
+        // An empty question may sit on a hidden page, so is_empty does not need its page shown.
+        const shown = goal.unary === 'empty' || !unreachable.has(goal.source)
+        possible = shown && constrain(goal, store)
+        if (possible && goal.unary !== 'empty') goals = { goal: goal.source, next: goals }
       } else if (goal.all) {
         for (const child of goal.children) goals = { goal: child, next: goals }
       } else {
@@ -294,7 +327,8 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
             message: 'Choose a question on an earlier page.',
             ...location,
           })
-        if (source.question.answer.type === 'text') {
+        const unary = isUnaryOperator(condition.operator)
+        if (source.question.answer.type === 'text' && !unary) {
           open = true
           issues.push({
             code: 'unsupportedSource',
@@ -303,7 +337,7 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
           })
           continue
         }
-        if (!source.optionIds.has(condition.answerId)) {
+        if (!unary && !source.optionIds.has(condition.answerId ?? '')) {
           valid = false
           issues.push({
             code: 'unknownAnswer',
@@ -323,7 +357,17 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
           atoms.push({
             source: source.pagePosition,
             questionId: condition.questionId,
-            answerId: condition.answerId,
+            answerId: condition.answerId ?? '',
+            ...(condition.operator === 'is_answered' ? { unary: 'answered' as const } : {}),
+            ...(condition.operator === 'is_empty'
+              ? {
+                  unary: 'empty' as const,
+                  impossible:
+                    source.question.required &&
+                    !questionnaire.pages[source.pagePosition].skippable &&
+                    formulas[source.pagePosition] === undefined,
+                }
+              : {}),
             positive: condition.operator === 'equals' || condition.operator === 'in',
             single: condition.operator === 'equals' || condition.operator === 'not_equals',
             optionCount: source.optionIds.size,
