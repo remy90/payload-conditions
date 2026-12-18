@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import useEmblaCarousel from 'embla-carousel-react'
 import AutoHeight from 'embla-carousel-auto-height'
 import {
@@ -132,6 +132,20 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
     ? receiver.visiblePages.length
     : receiver.visiblePages.findIndex((page) => page.id === receiver.currentPage?.id)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('theme')
+    const stored = window.localStorage.getItem('demo-theme')
+    const next = requested ?? stored
+    if (next === 'dark' || next === 'light') setTheme(next)
+  }, [])
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setTheme(next)
+    window.localStorage.setItem('demo-theme', next)
+  }
   const firstRender = useRef(true)
   const previousQuestionnaire = useRef(questionnaire)
 
@@ -155,12 +169,17 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
   }, [embla, selectedIndex, questionnaire])
 
   return (
-    <main className={styles.app}>
+    <main className={styles.app} data-theme={theme}>
       <header className={styles.header}>
         <a className={styles.brand} href="/">
           PAYLOAD <span>/ CONDITIONS</span>
         </a>
-        <a href="/admin/collections/questionnaires">Open editor ↗</a>
+        <div className={styles.headerActions}>
+          <button type="button" className={styles.themeToggle} onClick={toggleTheme}>
+            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          </button>
+          <a href="/admin/collections/questionnaires">Open editor ↗</a>
+        </div>
       </header>
       <div className={styles.intro}>
         <div>

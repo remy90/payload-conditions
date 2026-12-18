@@ -12,10 +12,11 @@ export default async function QuestionnairePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ logic?: string; preview?: string }>
+  searchParams: Promise<{ logic?: string; preview?: string; locale?: string }>
 }) {
   const { id } = await params
-  const { logic, preview } = await searchParams
+  const { logic, preview, locale } = await searchParams
+  const activeLocale = locale === 'de' || locale === 'ja' ? locale : 'en'
   const payload = await getPayload({ config })
   const authHeaders = new Headers(await headers())
   // The local demo's auto-login fallback does not prove a browser session exists.
@@ -26,6 +27,7 @@ export default async function QuestionnairePage({
     collection: 'questionnaires',
     draft: isPreview,
     depth: 0,
+    locale: activeLocale,
     limit: 1,
     where: {
       and: [

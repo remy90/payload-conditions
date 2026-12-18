@@ -42,7 +42,7 @@ afterAll(async () => {
 })
 
 test('publish-on-create has row ids before the collection hook and blocks a contradiction at its operator', async () => {
-  const data = structuredClone(trip)
+  const data = structuredClone(trip())
   data.pages = data.pages.slice(0, 2)
   for (const page of data.pages) {
     delete page.id
@@ -92,7 +92,7 @@ test('publish-on-create has row ids before the collection hook and blocks a cont
 test('a title-only update keeps a published questionnaire published', async () => {
   const saved = await payload.create({
     collection: 'questionnaires',
-    data: { ...structuredClone(trip), _status: 'published' },
+    data: { ...structuredClone(trip()), _status: 'published' },
   })
   const updated = await payload.update({
     collection: 'questionnaires',
@@ -141,7 +141,7 @@ test('the feedback questionnaire keeps its ids and is_answered condition across 
 })
 
 test('the trip notes question is a multiline text answer', async () => {
-  const answer = trip.pages.at(-1)!.questions[0].answer[0]
+  const answer = trip().pages.at(-1)!.questions[0].answer[0]
   expect(answer).toMatchObject({ blockType: 'text', multiline: true })
 })
 

@@ -5,7 +5,7 @@ type StoredQuestion = NonNullable<QuestionnairePage['questions']>[number]
 type StoredConditionGroup = NonNullable<QuestionnairePage['conditionGroups']>[number]
 
 const name = (id: string) => id.replaceAll('-', '_')
-const bool = (id: string, label: string): StoredQuestion => ({
+const bool = (id: string, label: string, yes = 'Yes', no = 'No'): StoredQuestion => ({
   id,
   name: name(id),
   label,
@@ -15,9 +15,9 @@ const bool = (id: string, label: string): StoredQuestion => ({
       id: `${id}-answer`,
       blockType: 'yesNo',
       yesId: `${id}-yes`,
-      yesLabel: 'Yes',
+      yesLabel: yes,
       noId: `${id}-no`,
-      noLabel: 'No',
+      noLabel: no,
     },
   ],
 })
@@ -90,28 +90,117 @@ const page = (
   skippable,
 })
 
-export const trip: Pick<Questionnaire, 'title' | 'pages'> = {
-  title: 'Plan a trip',
+const tripLocales = ['en', 'de', 'ja'] as const
+type TripLocale = (typeof tripLocales)[number]
+
+const tripText = {
+  en: {
+    title: 'Plan a trip',
+    yes: 'Yes',
+    no: 'No',
+    typeAnswer: 'Type your answer…',
+    about: 'About you',
+    children: 'Are you travelling with children?',
+    travel: 'How are you travelling?',
+    car: 'Car',
+    train: 'Train',
+    plane: 'Plane',
+    childrenPage: 'Children',
+    ages: 'Which age groups?',
+    under2: 'Under 2',
+    from2: '2 to 11',
+    from12: '12 to 17',
+    flight: 'Flight',
+    baggage: 'Do you need extra baggage?',
+    seat: 'Seat preference',
+    carSeats: 'Car seats',
+    seatHelp: 'Would you like help arranging a car seat?',
+    accessibility: 'Accessibility',
+    assistance: 'Do you need assistance at the station or airport?',
+    anything: 'Anything else?',
+    notes:
+      'Is there anything else we should know about your travel plans, preferred activities, dietary needs or special requests for this trip?',
+  },
+  de: {
+    title: 'Reise planen',
+    yes: 'Ja',
+    no: 'Nein',
+    typeAnswer: 'Antwort eingeben…',
+    about: 'Über Sie',
+    children: 'Reisen Sie mit Kindern?',
+    travel: 'Wie reisen Sie?',
+    car: 'Auto',
+    train: 'Zug',
+    plane: 'Flugzeug',
+    childrenPage: 'Kinder',
+    ages: 'Welche Altersgruppen?',
+    under2: 'Unter 2',
+    from2: '2 bis 11',
+    from12: '12 bis 17',
+    flight: 'Flug',
+    baggage: 'Benötigen Sie zusätzliches Gepäck?',
+    seat: 'Sitzplatzwunsch',
+    carSeats: 'Kindersitze',
+    seatHelp: 'Möchten Sie Hilfe bei der Organisation eines Kindersitzes?',
+    accessibility: 'Barrierefreiheit',
+    assistance: 'Benötigen Sie Unterstützung am Bahnhof oder Flughafen?',
+    anything: 'Noch etwas?',
+    notes:
+      'Gibt es noch etwas, das wir über Ihre Reisepläne, gewünschte Aktivitäten, Ernährungsbedürfnisse oder besondere Wünsche für diese Reise wissen sollten?',
+  },
+  ja: {
+    title: '旅行の計画',
+    yes: 'はい',
+    no: 'いいえ',
+    typeAnswer: 'ご回答を入力してください…',
+    about: 'お客様について',
+    children: 'お子様連れですか？',
+    travel: '移動手段は何ですか？',
+    car: '車',
+    train: '電車',
+    plane: '飛行機',
+    childrenPage: 'お子様',
+    ages: '年齢層を選んでください',
+    under2: '2歳未満',
+    from2: '2〜11歳',
+    from12: '12〜17歳',
+    flight: 'フライト',
+    baggage: '追加の手荷物は必要ですか？',
+    seat: 'ご希望の座席',
+    carSeats: 'チャイルドシート',
+    seatHelp: 'チャイルドシートの手配をお手伝いしましょうか？',
+    accessibility: 'バリアフリー',
+    assistance: '駅や空港でのサポートは必要ですか？',
+    anything: 'その他',
+    notes:
+      'ご旅行の計画、希望するアクティビティ、食事のご要望、その他特別なご要望があればご記入ください。',
+  },
+} satisfies Record<TripLocale, Record<string, string>>
+
+export function trip(locale: TripLocale = 'en'): Pick<Questionnaire, 'title' | 'pages'> {
+  const t = tripText[locale]
+  return {
+  title: t.title,
   pages: [
-    page('about', 'About you', [
-      bool('children', 'Are you travelling with children?'),
-      choice('travel', 'How are you travelling?', [
-        ['car', 'Car'],
-        ['train', 'Train'],
-        ['plane', 'Plane'],
+    page('about', t.about, [
+      bool('children', t.children, t.yes, t.no),
+      choice('travel', t.travel, [
+        ['car', t.car],
+        ['train', t.train],
+        ['plane', t.plane],
       ]),
     ]),
     page(
       'children-page',
-      'Children',
+      t.childrenPage,
       [
         choice(
           'ages',
-          'Which age groups?',
+          t.ages,
           [
-            ['under2', 'Under 2'],
-            ['2to11', '2 to 11'],
-            ['12to17', '12 to 17'],
+            ['under2', t.under2],
+            ['2to11', t.from2],
+            ['12to17', t.from12],
           ],
           true,
         ),
@@ -120,14 +209,14 @@ export const trip: Pick<Questionnaire, 'title' | 'pages'> = {
     ),
     page(
       'flight',
-      'Flight',
-      [bool('baggage', 'Do you need extra baggage?'), text('seat', 'Seat preference')],
+      t.flight,
+      [bool('baggage', t.baggage, t.yes, t.no), text('seat', t.seat, false, t.typeAnswer)],
       [group('flight-group', [['travel', 'equals', 'plane']])],
     ),
     page(
       'car-seats',
-      'Car seats',
-      [bool('seat-help', 'Would you like help arranging a car seat?')],
+      t.carSeats,
+      [bool('seat-help', t.seatHelp, t.yes, t.no)],
       [
         group('seats-children', [['children', 'equals', 'children-yes']]),
         group(
@@ -142,19 +231,21 @@ export const trip: Pick<Questionnaire, 'title' | 'pages'> = {
     ),
     page(
       'accessibility',
-      'Accessibility',
-      [bool('assistance', 'Do you need assistance at the station or airport?')],
+      t.accessibility,
+      [bool('assistance', t.assistance, t.yes, t.no)],
       [group('access-group', [['travel', 'not_equals', 'car']])],
       true,
     ),
-    page('anything', 'Anything else?', [
+    page('anything', t.anything, [
       text(
         'notes',
-        'Is there anything else we should know about your travel plans, preferred activities, dietary needs or special requests for this trip?',
+        t.notes,
         true,
+        t.typeAnswer,
       ),
     ]),
   ],
+}
 }
 
 export const locales = ['en', 'de', 'ja'] as const

@@ -7,7 +7,7 @@ export default function Home() {
       <p>PAYLOAD CONDITIONS / SHOWCASE</p>
       <h1>Choose a questionnaire</h1>
       <p>
-        <Link href="/trip/">{trip.title}</Link>
+        <Link href="/trip/">{trip().title}</Link>
       </p>
       <p>
         <Link href="/feedback/">{feedback('en').title}</Link>

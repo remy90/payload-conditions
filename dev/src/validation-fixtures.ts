@@ -2,20 +2,20 @@ import { feedback, trip } from './seed-data'
 
 // Drafts for repeating the publish checks in the admin.
 export function validationFixtures() {
-  const blank = structuredClone(trip)
+  const blank = structuredClone(trip())
   blank.title = 'Check whitespace'
   blank.pages[0].questions[0].label = '   '
 
-  const duplicate = structuredClone(trip)
+  const duplicate = structuredClone(trip())
   duplicate.title = 'Check duplicate option'
   const choice = duplicate.pages[0].questions[1].answer[0]
   if (choice.blockType === 'choice') choice.options[1].label = choice.options[0].label
 
-  const empty = structuredClone(trip)
+  const empty = structuredClone(trip())
   empty.title = 'Check empty group'
   empty.pages[1].conditionGroups![0].conditions = []
 
-  const contradiction = structuredClone(trip)
+  const contradiction = structuredClone(trip())
   contradiction.title = 'Check contradiction'
   contradiction.pages[1].conditionGroups![0].conditions.push({
     id: 'conflicting-condition',
@@ -41,11 +41,11 @@ export function validationFixtures() {
     },
   ]
 
-  const longTitle = structuredClone(trip)
+  const longTitle = structuredClone(trip())
   longTitle.title = 'Check page title'
   longTitle.pages[0].blockName = 'A'.repeat(121)
 
-  const name = structuredClone(trip)
+  const name = structuredClone(trip())
   name.title = 'Check name'
   name.pages[0].questions[0].label = 'Your favourite destination?'
   name.pages[0].questions[0].name = ''

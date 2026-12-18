@@ -68,10 +68,16 @@ try {
     assert.equal(read._status, 'published')
   }
 
-  // The trip questionnaire has English text only.
-  const saved = await upsert(trip, trip.title, 'en')
-  await verify(saved.id, trip, 'en')
-  payload.logger.info(`Seeded and verified: /q/${saved.id}`)
+  // The trip questionnaire has the same ids and conditions in every locale.
+  const englishTrip = trip('en')
+  let tripId: number | string | undefined
+  for (const locale of locales) {
+    const source = trip(locale)
+    const doc = await upsert(source, englishTrip.title, locale)
+    tripId = doc.id
+    await verify(doc.id, source, locale)
+  }
+  payload.logger.info(`Seeded and verified in ${locales.join(', ')}: /q/${tripId}`)
 
   // The feedback questionnaire has the same ids and conditions in every locale.
   const english = feedback('en')
