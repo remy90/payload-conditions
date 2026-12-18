@@ -5,9 +5,7 @@
 <details>
 <summary>Watch full 40s walkthrough (live rule editing + localization)</summary>
 
-https://github.com/user-attachments/assets/REPLACE_WITH_UPLOADED_ASSET_ID
-
-[Download the MP4](docs/media/demo-40s-captioned.mp4) if the player doesn't load.
+[Watch the walkthrough (MP4, 1.5 MB)](https://github.com/remy90/payload-conditions/blob/main/docs/media/demo-40s-captioned.mp4)
 
 </details>
 
