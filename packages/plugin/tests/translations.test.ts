@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { operators, questionnaireIssueCodes } from '@remy90/payload-conditions-engine'
 import { Questionnaires } from '../src/index.js'
+import { bundledTranslations } from '../src/translations/languages/index.js'
 import { en } from '../src/translations/languages/en.js'
 import { translate } from '../src/translations/index.js'
 
@@ -126,3 +127,25 @@ it('falls back to English when the translator throws or returns the key', () => 
   expect(translate({ t: throws }, 'questionCount', { count: 1 })).toBe('1 question')
   expect(translate({ t: echo }, 'questionCount', { count: 2 })).toBe('2 questions')
 })
+
+const tokens = (text: string) => [...text.matchAll(/{{\w+}}/g)].map((match) => match[0]).sort()
+const englishKeys = Object.keys(en['plugin-questionnaire'])
+
+describe.each(Object.entries(bundledTranslations).filter(([language]) => language !== 'en'))(
+  'bundled %s translations',
+  (language, bundle) => {
+    const strings: Record<string, string> = bundle['plugin-questionnaire']
+    const expected = englishKeys.filter((key) => language !== 'ja' || !key.endsWith('_one'))
+
+    it('has the English key set, allowing for the plural forms of the locale', () => {
+      expect(Object.keys(strings).sort()).toEqual([...expected].sort())
+    })
+
+    it('keeps every interpolation token', () => {
+      const english: Record<string, string> = en['plugin-questionnaire']
+      for (const key of expected) {
+        expect(tokens(strings[key]), key).toEqual(tokens(english[key]))
+      }
+    })
+  },
+)

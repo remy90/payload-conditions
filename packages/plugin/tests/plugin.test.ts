@@ -1,5 +1,6 @@
 import type { Config } from 'payload'
 import { describe, expect, it } from 'vitest'
+import { ja } from '../src/translations/languages/ja.js'
 import { questionnairePlugin, Questionnaires } from '../src/index.js'
 
 const baseConfig: Config = {
@@ -54,5 +55,22 @@ describe('questionnairePlugin', () => {
     expect(result.i18n?.translations?.en).toMatchObject({
       'plugin-questionnaire': { title: 'Survey title', pages: 'Pages' },
     })
+  })
+
+  it('adds the bundled language for each supported language and English for the rest', async () => {
+    const result = await questionnairePlugin()({
+      ...baseConfig,
+      i18n: {
+        supportedLanguages: { en: {}, ja: {}, sv: {} } as never,
+        translations: { ja: { 'plugin-questionnaire': { title: '題名' } } },
+      },
+    })
+    const translations = result.i18n?.translations as Record<string, Record<string, any>>
+    expect(translations.ja['plugin-questionnaire']).toMatchObject({
+      title: '題名',
+      pages: ja['plugin-questionnaire'].pages,
+    })
+    expect(translations.sv['plugin-questionnaire'].pages).toBe('Pages')
+    expect(translations.en['plugin-questionnaire'].pages).toBe('Pages')
   })
 })
