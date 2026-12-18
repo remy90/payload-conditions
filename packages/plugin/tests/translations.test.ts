@@ -100,9 +100,29 @@ it('uses the host translator for validation messages and interpolation', () => {
   expect(translate({ t }, 'groupCount', { count: 2 })).toBe('Translated')
   expect(calls).toEqual([
     ['plugin-questionnaire:tooLong', { max: 64 }],
-    ['plugin-questionnaire:questionCount_one', undefined],
+    ['plugin-questionnaire:page', undefined],
     ['plugin-questionnaire:questionCount', { count: 1 }],
-    ['plugin-questionnaire:groupCount_other', undefined],
+    ['plugin-questionnaire:page', undefined],
     ['plugin-questionnaire:groupCount', { count: 2 }],
   ])
+})
+
+it('uses a locale that only defines the other plural form for a count of one', () => {
+  const ja: Record<string, string> = { page: 'ページ', questionCount_other: '{{count}}件の質問' }
+  const t = (key: string, options?: Record<string, unknown>) => {
+    const name = key.replace('plugin-questionnaire:', '')
+    const found = ja[name] ?? ja[`${name}_other`]
+    if (found === undefined) return key
+    return found.replace(/{{(\w+)}}/g, (_, name: string) => String(options?.[name] ?? ''))
+  }
+  expect(translate({ t }, 'questionCount', { count: 1 })).toBe('1件の質問')
+})
+
+it('falls back to English when the translator throws or returns the key', () => {
+  const throws = () => {
+    throw new Error('missing namespace')
+  }
+  const echo = (key: string) => key
+  expect(translate({ t: throws }, 'questionCount', { count: 1 })).toBe('1 question')
+  expect(translate({ t: echo }, 'questionCount', { count: 2 })).toBe('2 questions')
 })
