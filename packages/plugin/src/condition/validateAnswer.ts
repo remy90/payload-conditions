@@ -1,3 +1,4 @@
+import { isUnaryOperator, operators } from '@remy90/payload-conditions-engine'
 import { conditionQuestion, type ConditionValidationContext } from './validationContext.js'
 import { translate } from '../translations/index.js'
 
@@ -6,6 +7,8 @@ export const validateConditionAnswer = (
   value: unknown,
   context: ConditionValidationContext,
 ): true | string => {
+  const operator = context.siblingData?.operator
+  if (operators.some((known) => known === operator && isUnaryOperator(known))) return true
   if (typeof value !== 'string' || !value) return translate(context, 'missingAnswer')
   if (!context.path?.length) return true
   const question = conditionQuestion(context)

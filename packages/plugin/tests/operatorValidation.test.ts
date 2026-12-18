@@ -106,3 +106,16 @@ describe('operator field validation', () => {
     expect(validate('equals', 'boolean', false, index)).toEqual(expect.any(String))
   })
 })
+
+describe('unary operator validation', () => {
+  it.each(['is_answered', 'is_empty'])('accepts %s on every answer type', (operator) => {
+    expect(validate(operator, 'boolean')).toBe(true)
+    expect(validate(operator, 'choice')).toBe(true)
+    expect(validate(operator, 'choice', true)).toBe(true)
+    expect(validate(operator, 'text')).toBe(true)
+  })
+  it('still rejects value operators on text questions', () => {
+    expect(validate('equals', 'text')).toEqual(expect.any(String))
+    expect(validate('in', 'text')).toEqual(expect.any(String))
+  })
+})

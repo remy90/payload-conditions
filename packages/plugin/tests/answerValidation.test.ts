@@ -71,3 +71,52 @@ describe('condition answer validation', () => {
     expect(typeof Questionnaires.versions === 'object' && Questionnaires.versions.drafts).toBe(true)
   })
 })
+
+describe('unary condition answer validation', () => {
+  const unary = (operator: unknown, questionId: string, value?: unknown) => {
+    const base = context(questionId)
+    return validateConditionAnswer(value, {
+      ...base,
+      data: {
+        pages: [
+          {
+            ...base.data.pages[0],
+            questions: [
+              ...base.data.pages[0].questions!,
+              { id: 'text', answer: [{ blockType: 'text' }] },
+            ],
+          },
+          base.data.pages[1],
+        ],
+      },
+      siblingData: { questionId, operator },
+    } as never)
+  }
+  it.each(['is_answered', 'is_empty'])('needs no answerId for %s', (operator) => {
+    for (const questionId of ['choice', 'bool', 'text']) {
+      expect(unary(operator, questionId)).toBe(true)
+      expect(unary(operator, questionId, null)).toBe(true)
+      expect(unary(operator, questionId, '')).toBe(true)
+    }
+  })
+  it('still requires a valid answerId for other operators on a text question', () => {
+    expect(unary('equals', 'text')).toEqual(expect.any(String))
+    expect(unary('equals', 'choice')).toEqual(expect.any(String))
+    expect(unary('equals', 'choice', 'deleted')).toEqual(expect.any(String))
+    expect(unary('equals', 'choice', 'a')).toBe(true)
+  })
+  it('does not require the answer field in the schema', () => {
+    const group = QuestionnairePage.fields.find(
+      (field) => 'name' in field && field.name === 'conditionGroups',
+    )
+    const conditions =
+      group?.type === 'array'
+        ? group.fields.find((field) => 'name' in field && field.name === 'conditions')
+        : undefined
+    const answer =
+      conditions?.type === 'array'
+        ? conditions.fields.find((field) => 'name' in field && field.name === 'answerId')
+        : undefined
+    expect(answer && 'required' in answer && answer.required).toBeFalsy()
+  })
+})

@@ -70,7 +70,6 @@ export const QuestionnairePage: Block = {
               type: 'text',
               label: label('answer'),
               name: 'answerId',
-              required: true,
               validate: validateConditionAnswer,
               admin: {
                 components: { Field: '@remy90/payload-conditions-plugin/client#AnswerCondition' },
