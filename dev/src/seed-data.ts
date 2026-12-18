@@ -40,7 +40,7 @@ const choice = (
     },
   ],
 })
-const text = (id: string, label: string): StoredQuestion => ({
+const text = (id: string, label: string, multiline = false, placeholder = 'Type your answer…'): StoredQuestion => ({
   id,
   name: name(id),
   label,
@@ -49,14 +49,15 @@ const text = (id: string, label: string): StoredQuestion => ({
     {
       id: `${id}-answer`,
       blockType: 'text',
-      placeholder: 'Type your answer…',
+      placeholder,
       maxLength: 500,
+      multiline,
     },
   ],
 })
 const group = (
   id: string,
-  conditions: [string, Operator, string][],
+  conditions: [string, Operator, string?][],
   match: 'all' | 'any' = 'all',
 ): StoredConditionGroup => ({
   id,
@@ -65,7 +66,7 @@ const group = (
     id: `${id}-${index}`,
     questionId,
     operator,
-    answerId,
+    ...(answerId ? { answerId } : {}),
   })),
 })
 const page = (
@@ -145,7 +146,89 @@ export const trip: Pick<Questionnaire, 'title' | 'pages'> = {
       text(
         'notes',
         'Is there anything else we should know about your travel plans, preferred activities, dietary needs or special requests for this trip?',
+        true,
       ),
     ]),
   ],
+}
+
+export const locales = ['en', 'de', 'ja'] as const
+export type Locale = (typeof locales)[number]
+
+const feedbackText = {
+  en: {
+    title: 'Customer feedback',
+    rating: 'How was your stay?',
+    great: 'Great',
+    fine: 'Fine',
+    poor: 'Poor',
+    ratingPage: 'Your stay',
+    commentPage: 'Tell us more',
+    comment: 'What could we do better?',
+    placeholder: 'Write as much as you like…',
+    followUpPage: 'Follow up',
+    contact: 'May we contact you about your comment?',
+    yes: 'Yes',
+    no: 'No',
+  },
+  de: {
+    title: 'Kundenfeedback',
+    rating: 'Wie war Ihr Aufenthalt?',
+    great: 'Großartig',
+    fine: 'In Ordnung',
+    poor: 'Schlecht',
+    ratingPage: 'Ihr Aufenthalt',
+    commentPage: 'Erzählen Sie uns mehr',
+    comment: 'Was können wir besser machen?',
+    placeholder: 'Schreiben Sie so viel Sie möchten…',
+    followUpPage: 'Rückfrage',
+    contact: 'Dürfen wir Sie zu Ihrem Kommentar kontaktieren?',
+    yes: 'Ja',
+    no: 'Nein',
+  },
+  ja: {
+    title: 'お客様アンケート',
+    rating: 'ご滞在はいかがでしたか？',
+    great: '素晴らしい',
+    fine: '普通',
+    poor: '不満',
+    ratingPage: 'ご滞在について',
+    commentPage: '詳しく教えてください',
+    comment: '改善できる点はありますか？',
+    placeholder: '自由にご記入ください…',
+    followUpPage: '追加のご連絡',
+    contact: 'ご意見についてご連絡してもよろしいですか？',
+    yes: 'はい',
+    no: 'いいえ',
+  },
+} satisfies Record<Locale, Record<string, string>>
+
+// Ids, names and conditions are the same in every locale. Only display strings change.
+export function feedback(locale: Locale): Pick<Questionnaire, 'title' | 'pages'> {
+  const t = feedbackText[locale]
+  const contact = bool('contact', t.contact)
+  const contactAnswer = contact.answer[0]
+  if (contactAnswer.blockType === 'yesNo') {
+    contactAnswer.yesLabel = t.yes
+    contactAnswer.noLabel = t.no
+  }
+  return {
+    title: t.title,
+    pages: [
+      page('rating-page', t.ratingPage, [
+        choice('rating', t.rating, [
+          ['great', t.great],
+          ['fine', t.fine],
+          ['poor', t.poor],
+        ]),
+      ]),
+      page('comment-page', t.commentPage, [text('comment', t.comment, true, t.placeholder)]),
+      page(
+        'follow-up-page',
+        t.followUpPage,
+        [contact],
+        [group('follow-up-group', [['comment', 'is_answered']])],
+      ),
+    ],
+  }
 }
