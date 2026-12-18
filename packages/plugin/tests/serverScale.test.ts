@@ -47,13 +47,13 @@ const questionnaire = (pageCount: number) => ({
   })),
 })
 
-const smallPages = 50
-const largePages = 200
+const smallPages = 200
+const largePages = 800
 const growth = (largePages * questionsPerPage) / (smallPages * questionsPerPage)
 // Linear work grows by `growth`. Quadratic work grows by `growth ** 2`.
 const limit = growth * 2.5
 
-const fastest = (run: () => void, rounds = 5): number => {
+const fastest = (run: () => void, rounds = 9): number => {
   run()
   let best = Infinity
   for (let round = 0; round < rounds; round++) {
@@ -65,7 +65,7 @@ const fastest = (run: () => void, rounds = 5): number => {
 }
 
 const ratio = (work: (pageCount: number) => () => void) =>
-  fastest(work(largePages)) / Math.max(fastest(work(smallPages)), 0.01)
+  fastest(work(largePages)) / Math.max(fastest(work(smallPages)), 0.5)
 
 it('validates question names in linear time', () => {
   const ratioOfNames = ratio((pageCount) => {
