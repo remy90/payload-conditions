@@ -1,17 +1,17 @@
 # Payload conditions
 
+Conditional questionnaires for Payload CMS. Editors build pages that show or hide based on earlier answers. Your frontend runs the same rules with a small, dependency-free engine.
+
 ![Editing a conditional questionnaire in Payload and watching the frontend update](docs/media/demo-preview.gif)
 
 <details>
 <summary>Watch full 40s walkthrough (live rule editing + localization)</summary>
 
-https://github.com/user-attachments/assets/8d2a662b-7b7f-4546-9c82-f6581b502848
+<https://github.com/user-attachments/assets/8d2a662b-7b7f-4546-9c82-f6581b502848>
 
 [Open the MP4 in the repo](https://github.com/remy90/payload-conditions/blob/main/docs/media/demo-40s-captioned.mp4) if the player doesn't load.
 
 </details>
-
-Conditional questionnaires for Payload CMS. Editors build pages that show or hide based on earlier answers. Your frontend runs the same rules with a small, dependency-free engine.
 
 ## Features
 
@@ -54,7 +54,8 @@ import { useQuestionnaire } from '@remy90/payload-conditions-engine/react'
 
 export function Questionnaire({ doc }) {
   const questionnaire = useMemo(() => fromPayloadQuestionnaire(doc), [doc])
-  const { currentPage, answers, setAnswer, next, back, canContinue } = useQuestionnaire(questionnaire)
+  const { currentPage, answers, setAnswer, next, back, canContinue } =
+    useQuestionnaire(questionnaire)
   // Render currentPage?.questions and call setAnswer(question.id, [value]).
 }
 ```
@@ -63,7 +64,7 @@ The plugin README covers configuration, localization and the stored schema. The 
 
 ## Demo
 
-The private `dev/` workspace is a Payload 3.94 and Next 16 app with a seeded trip planner, a localized feedback questionnaire, an Embla frontend with a Live Logic panel, and a static showcase export you can host without an admin or database. See [dev/README.md](dev/README.md).
+The `dev/` workspace is an example trip planner with a localized feedback questionnaire. See [dev/README.md](dev/README.md).
 
 ## Development
 
