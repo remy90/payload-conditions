@@ -86,10 +86,10 @@ export interface Config {
   db: {
     defaultIDType: number;
   };
-  fallbackLocale: null;
+  fallbackLocale: ('false' | 'none' | 'null') | false | null | ('en' | 'de' | 'ja') | ('en' | 'de' | 'ja')[];
   globals: {};
   globalsSelect: {};
-  locale: null;
+  locale: 'en' | 'de' | 'ja';
   widgets: {
     collections: CollectionsWidget;
   };
@@ -175,8 +175,8 @@ export interface QuestionnairePage {
         match: 'all' | 'any';
         conditions: {
           questionId: string;
-          operator: 'equals' | 'not_equals' | 'in' | 'not_in';
-          answerId: string;
+          operator: 'equals' | 'not_equals' | 'in' | 'not_in' | 'is_answered' | 'is_empty';
+          answerId?: string | null;
           id?: string | null;
         }[];
         id?: string | null;
@@ -218,6 +218,7 @@ export interface ChoiceAnswer {
  */
 export interface TextAnswer {
   placeholder?: string | null;
+  multiline?: boolean | null;
   maxLength: number;
   id?: string | null;
   blockName?: string | null;
@@ -407,6 +408,7 @@ export interface ChoiceAnswerSelect<T extends boolean = true> {
  */
 export interface TextAnswerSelect<T extends boolean = true> {
   placeholder?: T;
+  multiline?: T;
   maxLength?: T;
   id?: T;
   blockName?: T;

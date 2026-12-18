@@ -21,9 +21,11 @@ export default buildConfig({
   db: sqliteAdapter({
     client: { url: process.env.DEMO_DATABASE_URL || `file:${path.resolve(dirname, '../demo.db')}` },
   }),
+  localization: { locales: ['en', 'de', 'ja'], defaultLocale: 'en' },
   collections: [{ slug: 'users', auth: true, fields: [] }],
   plugins: [
     questionnairePlugin({
+      localized: true,
       preview: (doc) => `/q/${doc.id}?preview=1`,
       livePreview: {
         url: ({ data }) => `/q/${data.id}?preview=1`,

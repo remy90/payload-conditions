@@ -5,7 +5,7 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { getPayload, ValidationError, type Payload } from 'payload'
-import { trip } from './seed-data'
+import { feedback, locales, trip } from './seed-data'
 
 let payload: Payload
 let directory: string
@@ -102,6 +102,47 @@ test('a title-only update keeps a published questionnaire published', async () =
   expect(updated.title).toBe('Updated trip')
   expect(updated._status).toBe('published')
   expect(updated.pages).toEqual(saved.pages)
+})
+
+test('the feedback questionnaire keeps its ids and is_answered condition across locales', async () => {
+  const saved = await payload.create({
+    collection: 'questionnaires',
+    data: { ...feedback('en'), _status: 'published' },
+    locale: 'en',
+  })
+  for (const locale of locales.filter((locale) => locale !== 'en')) {
+    await payload.update({
+      collection: 'questionnaires',
+      id: saved.id,
+      data: feedback(locale),
+      locale,
+    })
+  }
+  const read = Object.fromEntries(
+    await Promise.all(
+      locales.map(
+        async (locale) =>
+          [
+            locale,
+            await payload.findByID({ collection: 'questionnaires', id: saved.id, locale }),
+          ] as const,
+      ),
+    ),
+  )
+  expect(read.de.title).toBe('Kundenfeedback')
+  expect(read.ja.pages![1].questions[0].label).toBe('改善できる点はありますか？')
+  const condition = (locale: (typeof locales)[number]) =>
+    read[locale].pages![2].conditionGroups![0].conditions[0]
+  expect(condition('en')).toMatchObject({ questionId: 'comment', operator: 'is_answered' })
+  expect(condition('en').answerId ?? null).toBeNull()
+  expect(condition('de')).toEqual(condition('en'))
+  expect(condition('ja')).toEqual(condition('en'))
+  expect(read.de.pages![0].questions[0].id).toBe(read.en.pages![0].questions[0].id)
+})
+
+test('the trip notes question is a multiline text answer', async () => {
+  const answer = trip.pages.at(-1)!.questions[0].answer[0]
+  expect(answer).toMatchObject({ blockType: 'text', multiline: true })
 })
 
 test('SQLite stores one block_name column on each page block table', () => {

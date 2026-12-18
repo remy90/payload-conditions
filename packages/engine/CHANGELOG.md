@@ -1,6 +1,25 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-18
+
+There is no data migration.
+
+### Added
+
+- Add `/react` with `useQuestionnaire(questionnaire)`: answers, visible pages, current page, page issues, navigation, restart and Live Preview answer pruning. `react` is an optional peer (`>=18.0.0`). The root and `/payload` entries never import it, and a test checks the built output.
+- Add `explainPages(questionnaire, options?)` and `answerLabels(questionnaire, answers)`. `explainPages` reads the engine's own matching results and accepts an `operatorLabels` map for translation. `defaultOperatorLabels` is exported.
+- Add `answersToRecord(questionnaire, answers, { format })` and `answersFromRecord(questionnaire, record)` to move between answers and JSON keyed by question name. `format: 'labels'` writes option labels.
+- Add the `is_answered` and `is_empty` operators for Yes / No, choice and Free text. They take no `answerId`. `operatorsFor` lists them, and `isUnaryOperator`, `unaryOperators` and `UnaryOperator` are exported.
+- Add `multiline?: boolean` to the Free text answer type and the stored type.
+
+### Changed
+
+- `checkQuestionnaire` understands the new operators: `is_answered` with `is_empty` on one question is a `contradiction`, `is_empty` conflicts with conditions that need a value, and `is_empty` on a required, always-shown question makes dependent pages unreachable. Condition `answerId` is now optional in the type.
+- Duplicate option labels compare with `normalize('NFC').trim().toLocaleLowerCase()`, so Unicode variants count as duplicates.
+- Store allowed operators on the index entry and drop a redundant set allocation in `validatePageAnswers`.
+- Operator unions grew, so exhaustive `switch` statements over `Operator` need two new cases.
+
+### Fixed
 
 - Make the `unreachablePage` check follow dependencies between pages. A page now inherits the conditions of the pages its source questions sit on, so `foo is not Bar` on one page followed by `foo is Bar` on a page that depends on it is reported. The check also combines constraints across groups and reports conditions that rule out every option. Questionnaires with such pages passed `checkQuestionnaire` before and fail now.
 

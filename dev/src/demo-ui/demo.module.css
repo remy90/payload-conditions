@@ -214,6 +214,7 @@
   accent-color: var(--green);
   margin: 0;
 }
+.question input[type='text'],
 .question textarea {
   display: block;
   width: 100%;
