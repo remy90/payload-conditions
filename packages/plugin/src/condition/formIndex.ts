@@ -76,6 +76,7 @@ const readAnswer = (
       options,
     }
   }
+  // This answer only picks operators and has no options. Nothing may read its length.
   if (type === 'text') return { answer: { type, maxLength: 0 }, options: [] }
   return undefined
 }
