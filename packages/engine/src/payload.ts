@@ -116,24 +116,36 @@ function convertAnswer(block: StoredAnswer): Answer | undefined {
   }
 }
 
+/** The first usable answer block of a stored question and its index, scanned once. */
+function firstUsableAnswer(
+  question: StoredQuestion,
+): { index: number; answer: Answer } | undefined {
+  if (id(question.id) === undefined) return undefined
+  const blocks = question.answer ?? []
+  for (let index = 0; index < blocks.length; index++) {
+    const answer = convertAnswer(blocks[index])
+    if (answer !== undefined) return { index, answer }
+  }
+  return undefined
+}
+
 /**
  * The index of the answer block the adapter uses for a stored question, or -1 when the adapter
  * drops the question. A question needs an id and its first usable answer block.
  */
 export function firstUsableAnswerIndex(question: StoredQuestion): number {
-  if (id(question.id) === undefined) return -1
-  return (question.answer ?? []).findIndex((block) => convertAnswer(block) !== undefined)
+  return firstUsableAnswer(question)?.index ?? -1
 }
 
 function convertQuestion(row: StoredQuestion): Question | undefined {
-  const index = firstUsableAnswerIndex(row)
-  if (index === -1) return undefined
+  const usable = firstUsableAnswer(row)
+  if (usable === undefined) return undefined
   return {
     id: String(row.id),
     name: row.name ?? '',
     label: row.label ?? '',
     required: row.required ?? true,
-    answer: convertAnswer(row.answer![index])!,
+    answer: usable.answer,
   }
 }
 
