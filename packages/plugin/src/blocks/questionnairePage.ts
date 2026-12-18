@@ -7,7 +7,9 @@ import { validateConditionAnswer } from '../condition/validateAnswer.js'
 import { textField } from '../fields/validation.js'
 import { label } from '../translations/index.js'
 
-export const createQuestionnairePage = ({ localized = false }: { localized?: boolean } = {}): Block => ({
+export const createQuestionnairePage = ({
+  localized = false,
+}: { localized?: boolean } = {}): Block => ({
   slug: 'page',
   interfaceName: 'QuestionnairePage',
   admin: {

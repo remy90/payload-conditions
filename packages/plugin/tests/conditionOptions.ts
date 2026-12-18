@@ -1,5 +1,9 @@
 import type { FormState, OptionObject } from 'payload'
-import { labelQuestionOptions, operatorOptionsFor, operatorStateFor } from '../src/condition/options.js'
+import {
+  labelQuestionOptions,
+  operatorOptionsFor,
+  operatorStateFor,
+} from '../src/condition/options.js'
 import {
   answerFingerprint,
   answerOptionsFrom,

@@ -57,12 +57,14 @@ export function explainPages(
     return rows.map(({ page, position, groups }) => ({
       id: page.id,
       match: page.match,
-      pass: index.pagePositions.get(page.id) === position
-        ? pageMatches(page, position, index, answers, contains)
-        : false,
+      pass:
+        index.pagePositions.get(page.id) === position
+          ? pageMatches(page, position, index, answers, contains)
+          : false,
       groups: groups.map(({ group, conditions }) => ({
         match: group.match,
-        pass: group.conditions.length === 0 || groupMatches(group, position, index, answers, contains),
+        pass:
+          group.conditions.length === 0 || groupMatches(group, position, index, answers, contains),
         conditions: conditions.map(({ condition, text }) => ({
           text,
           pass: conditionMatches(condition, position, index, answers, contains),

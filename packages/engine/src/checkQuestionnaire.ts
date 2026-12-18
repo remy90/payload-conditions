@@ -21,7 +21,13 @@ type Constraints = {
 function contradicts(condition: Condition, constraints: Map<string, Constraints>): boolean {
   let state = constraints.get(condition.questionId)
   if (!state) {
-    state = { answered: false, empty: false, notEquals: new Set(), inside: new Set(), outside: new Set() }
+    state = {
+      answered: false,
+      empty: false,
+      notEquals: new Set(),
+      inside: new Set(),
+      outside: new Set(),
+    }
     constraints.set(condition.questionId, state)
   }
   const answer = condition.answerId ?? ''
@@ -70,7 +76,10 @@ type Formula = Atom | { all: boolean; children: Formula[] }
 type Goals = { goal: Formula | number; next: Goals | undefined }
 type Store = {
   pages: Set<number>
-  states: Map<string, { positive: Set<string>; negative: Set<string>; answered: Set<true>; empty: Set<true> }>
+  states: Map<
+    string,
+    { positive: Set<string>; negative: Set<string>; answered: Set<true>; empty: Set<true> }
+  >
   /** Alternating sets and the values added to them, for undoing a failed branch. */
   trail: unknown[]
 }

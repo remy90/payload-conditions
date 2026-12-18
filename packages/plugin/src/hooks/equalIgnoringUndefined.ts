@@ -21,4 +21,3 @@ export const equalIgnoringUndefined = (a: unknown, b: unknown): boolean => {
   }
   return true
 }
-

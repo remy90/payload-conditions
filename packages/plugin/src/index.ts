@@ -20,7 +20,14 @@ export type QuestionnairePluginOptions = {
 
 const defineQuestionnairePlugin = definePlugin<QuestionnairePluginOptions>({
   slug: 'questionnaire',
-  plugin: ({ config, enabled = true, preview, livePreview, localized = false, collectionOverrides }) => {
+  plugin: ({
+    config,
+    enabled = true,
+    preview,
+    livePreview,
+    localized = false,
+    collectionOverrides,
+  }) => {
     if (!enabled) return config
     const languages = config.i18n?.supportedLanguages
       ? Object.keys(config.i18n.supportedLanguages)
@@ -48,10 +55,7 @@ const defineQuestionnairePlugin = definePlugin<QuestionnairePluginOptions>({
     const collection = collectionOverrides ? collectionOverrides(withAdmin) : withAdmin
     return {
       ...config,
-      collections: [
-        ...(config.collections ?? []),
-        collection,
-      ],
+      collections: [...(config.collections ?? []), collection],
       i18n: {
         ...config.i18n,
         translations: deepMergeSimple(translations, config.i18n?.translations ?? {}),

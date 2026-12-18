@@ -37,5 +37,4 @@ export const labelQuestionOptions = (
 export const operatorOptionsFor = (
   allowed: readonly Operator[] | undefined,
   context: TranslationContext = {},
-): OptionObject[] =>
-  (allowed ?? []).map((value) => ({ value, label: translate(context, value) }))
+): OptionObject[] => (allowed ?? []).map((value) => ({ value, label: translate(context, value) }))

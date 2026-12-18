@@ -130,8 +130,7 @@ export const validateYesNoLabel =
     const valid = textValidator({ required: true, maxLength: 200 })(value, context)
     if (valid !== true) return valid
     const other = context.siblingData?.[key === 'yesLabel' ? 'noLabel' : 'yesLabel']
-    return typeof other === 'string' &&
-      labelKey(other) === labelKey(String(value))
+    return typeof other === 'string' && labelKey(other) === labelKey(String(value))
       ? translate(context, 'duplicateOptionLabel')
       : true
   }

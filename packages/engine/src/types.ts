@@ -1,4 +1,11 @@
-export const operators = ['equals', 'not_equals', 'in', 'not_in', 'is_answered', 'is_empty'] as const
+export const operators = [
+  'equals',
+  'not_equals',
+  'in',
+  'not_in',
+  'is_answered',
+  'is_empty',
+] as const
 export type Operator = (typeof operators)[number]
 export const unaryOperators = ['is_answered', 'is_empty'] as const
 export type UnaryOperator = (typeof unaryOperators)[number]

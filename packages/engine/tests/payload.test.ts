@@ -334,7 +334,11 @@ describe('firstUsableAnswerIndex', () => {
     expect(
       firstUsableAnswerIndex({
         id: 'q',
-        answer: [{ blockType: 'yesNo', yesId: 'y' }, { blockType: 'mystery' }, { blockType: 'text' }],
+        answer: [
+          { blockType: 'yesNo', yesId: 'y' },
+          { blockType: 'mystery' },
+          { blockType: 'text' },
+        ],
       }),
     ).toBe(2)
   })

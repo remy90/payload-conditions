@@ -99,7 +99,12 @@ describe('localized questionnaires', () => {
       locale: 'en',
       data: english as never,
     })
-    const first = (await payload.findByID({ collection: 'questionnaires', id: draft.id, draft: true, locale: 'en' })) as Row
+    const first = (await payload.findByID({
+      collection: 'questionnaires',
+      id: draft.id,
+      draft: true,
+      locale: 'en',
+    })) as Row
     const condition = {
       questionId: first.pages[0].questions[0].id,
       operator: 'equals',
@@ -114,7 +119,12 @@ describe('localized questionnaires', () => {
       locale: 'en',
       data: withCondition,
     })
-    const en = (await payload.findByID({ collection: 'questionnaires', id: draft.id, draft: true, locale: 'en' })) as Row
+    const en = (await payload.findByID({
+      collection: 'questionnaires',
+      id: draft.id,
+      draft: true,
+      locale: 'en',
+    })) as Row
 
     const translate = async (locale: string, text: Record<string, any>) => {
       const source = structuredClone(en)
@@ -135,16 +145,33 @@ describe('localized questionnaires', () => {
       })
     }
     await translate('de', {
-      title: 'Reise', page: 'Grundlagen', colour: 'Farbe', red: 'Rot', blue: 'Blau',
-      yes: 'Ja', no: 'Nein', placeholder: 'Hier tippen',
+      title: 'Reise',
+      page: 'Grundlagen',
+      colour: 'Farbe',
+      red: 'Rot',
+      blue: 'Blau',
+      yes: 'Ja',
+      no: 'Nein',
+      placeholder: 'Hier tippen',
     })
     await translate('ja', {
-      title: '旅行', page: '基本', colour: '色', red: '赤', blue: '青',
-      yes: 'はい', no: 'いいえ', placeholder: 'ここに入力',
+      title: '旅行',
+      page: '基本',
+      colour: '色',
+      red: '赤',
+      blue: '青',
+      yes: 'はい',
+      no: 'いいえ',
+      placeholder: 'ここに入力',
     })
 
     const read = (locale: string) =>
-      payload.findByID({ collection: 'questionnaires', id: draft.id, draft: true, locale: locale as never }) as Promise<Row>
+      payload.findByID({
+        collection: 'questionnaires',
+        id: draft.id,
+        draft: true,
+        locale: locale as never,
+      }) as Promise<Row>
     const [enDoc, deDoc, jaDoc] = [await read('en'), await read('de'), await read('ja')]
     expect(ids(deDoc)).toEqual(ids(enDoc))
     expect(ids(jaDoc)).toEqual(ids(enDoc))
@@ -155,7 +182,10 @@ describe('localized questionnaires', () => {
     expect(labels(deDoc).pages[0].questions[0].answer[0].options).toEqual(['Rot', 'Blau'])
     expect(labels(jaDoc).pages[0].questions[0].answer[0].options).toEqual(['赤', '青'])
     expect(labels(jaDoc).pages[1].questions[0].answer[0].placeholder).toBe('ここに入力')
-    expect(labels(deDoc).pages[0].questions[1].answer[0]).toMatchObject({ yesLabel: 'Ja', noLabel: 'Nein' })
+    expect(labels(deDoc).pages[0].questions[1].answer[0]).toMatchObject({
+      yesLabel: 'Ja',
+      noLabel: 'Nein',
+    })
 
     for (const locale of ['en', 'de', 'ja']) {
       await payload.update({

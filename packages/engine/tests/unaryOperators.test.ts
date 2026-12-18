@@ -90,10 +90,7 @@ describe('is_answered and is_empty', () => {
       choiceQuestion('a', true),
       textQuestion('a'),
     ]) {
-      const q = questionnaire(
-        page('source', [source]),
-        page('target', [], [unary('a', operator)]),
-      )
+      const q = questionnaire(page('source', [source]), page('target', [], [unary('a', operator)]))
       const answers = values === undefined ? new Map() : new Map([['a', values]])
       expect(evaluatePage(q, 'target', answers)).toBe(expected)
     }
@@ -111,7 +108,11 @@ describe('is_answered and is_empty', () => {
     for (const operator of ['is_answered', 'is_empty'] as const) {
       const q = questionnaire(
         page('first', [yesNoQuestion('a')]),
-        page('target', [yesNoQuestion('same')], [unary('missing', operator), unary('same', operator)]),
+        page(
+          'target',
+          [yesNoQuestion('same')],
+          [unary('missing', operator), unary('same', operator)],
+        ),
         page('end', [yesNoQuestion('later')]),
       )
       q.pages[1].match = 'any'
@@ -167,16 +168,21 @@ describe('is_answered and is_empty in checkQuestionnaire', () => {
   })
 
   it('still rejects value operators on a text source', () => {
-    expect(
-      codes(base({ questionId: 't', operator: 'equals', answerId: 'x' })),
-    ).toEqual(['unsupportedSource'])
+    expect(codes(base({ questionId: 't', operator: 'equals', answerId: 'x' }))).toEqual([
+      'unsupportedSource',
+    ])
   })
 
   it('reports is_answered and is_empty on the same question in an all group', () => {
     const q = base(unary('a', 'is_answered'), unary('a', 'is_empty'))
     q.pages[1].conditionGroups[0].conditions[1].id = 'c1'
     expect(checkQuestionnaire(q)).toContainEqual(
-      expect.objectContaining({ code: 'contradiction', pageId: 'B', questionId: 'a', conditionId: 'c1' }),
+      expect.objectContaining({
+        code: 'contradiction',
+        pageId: 'B',
+        questionId: 'a',
+        conditionId: 'c1',
+      }),
     )
     q.pages[1].conditionGroups[0].match = 'any'
     expect(codes(q)).not.toContain('contradiction')
@@ -207,7 +213,11 @@ describe('is_answered and is_empty in checkQuestionnaire', () => {
     const q = questionnaire(
       page('A', [yesNoQuestion('a')]),
       { ...page('B', [textQuestion('t', false)], [equalsYes('a')]), title: 'B' },
-      page('C', [yesNoQuestion('c')], [unary('t', 'is_answered'), { ...equalsYes('a'), answerId: 'a_no' }]),
+      page(
+        'C',
+        [yesNoQuestion('c')],
+        [unary('t', 'is_answered'), { ...equalsYes('a'), answerId: 'a_no' }],
+      ),
     )
     expect(codes(q)).toEqual(['unreachablePage'])
   })
@@ -279,7 +289,11 @@ describe('is_answered and is_empty from Payload data', () => {
     const read = (extra: object) =>
       fromPayloadQuestionnaire({
         pages: [
-          { id: 'p', blockType: 'page', questions: [{ id: 'a', answer: [{ blockType: 'text', ...extra }] }] },
+          {
+            id: 'p',
+            blockType: 'page',
+            questions: [{ id: 'a', answer: [{ blockType: 'text', ...extra }] }],
+          },
         ],
       }).pages[0].questions[0].answer
     expect(read({ multiline: true })).toEqual({ type: 'text', maxLength: 2000, multiline: true })

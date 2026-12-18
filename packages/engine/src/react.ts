@@ -33,7 +33,8 @@ function pruneAnswers(
   let pruned: Map<string, readonly string[]> | undefined
   for (const [id, values] of answers) {
     const answer = questions.get(id)?.answer
-    const optionIds = answer && answer.type !== 'text' ? optionsOf(answer).map((o) => o.id) : undefined
+    const optionIds =
+      answer && answer.type !== 'text' ? optionsOf(answer).map((o) => o.id) : undefined
     const kept =
       !answer || previousTypes.get(id) !== answer.type
         ? []
@@ -81,9 +82,7 @@ export function useQuestionnaire(questionnaire: Questionnaire) {
   }
   const visiblePages = questionnaire.pages.filter((page) => visiblePageIds.has(page.id))
   const currentPage = visiblePages.find((page) => page.id === state.pageId)
-  const pageIssues = currentPage
-    ? validatePageAnswers(questionnaire, currentPage.id, answers)
-    : []
+  const pageIssues = currentPage ? validatePageAnswers(questionnaire, currentPage.id, answers) : []
   return {
     answers,
     visiblePages,

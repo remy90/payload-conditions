@@ -156,9 +156,9 @@ describe('answersFromRecord', () => {
   })
 
   it('ignores names that only exist on the prototype', () => {
-    expect([...answersFromRecord(trip, JSON.parse('{"__proto__": "x", "constructor": "y"}'))]).toEqual(
-      [],
-    )
+    expect([
+      ...answersFromRecord(trip, JSON.parse('{"__proto__": "x", "constructor": "y"}')),
+    ]).toEqual([])
   })
 
   it('round-trips visible answers through the record', () => {
