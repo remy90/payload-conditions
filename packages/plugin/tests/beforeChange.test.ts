@@ -1,9 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ValidationError, type CollectionBeforeChangeHook } from 'payload'
-import {
-  equalIgnoringUndefined,
-  questionnaireBeforeChange,
-} from '../src/hooks/questionnaireBeforeChange.js'
+import { equalIgnoringUndefined } from '../src/hooks/equalIgnoringUndefined.js'
+import { questionnaireBeforeChange } from '../src/hooks/questionnaireBeforeChange.js'
 import { issueErrors } from '../src/hooks/issueErrors.js'
 
 const question = (
@@ -313,5 +311,32 @@ describe('unary conditions without an answerId', () => {
     data.pages[1].conditionGroups![0].conditions = [{ id: 'c1', questionId: 'q2', operator: 'is_answered' }]
     await expect(run({ ...data, _status: 'published' })).resolves.toBeDefined()
     await expect(run({ ...unaryDocument(), _status: 'draft' })).resolves.toBeDefined()
+  })
+})
+
+describe('unchanged saves', () => {
+  it('does not clone the stored document when the blocks are unchanged', async () => {
+    const original = document()
+    const spy = vi.spyOn(globalThis, 'structuredClone')
+    try {
+      await run(JSON.parse(JSON.stringify(original)), { drafts: true }, original)
+      expect(spy.mock.calls.filter(([value]) => value === original)).toHaveLength(0)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('still compares against the repaired stored document when the blocks differ raw', async () => {
+    const original = document()
+    delete (original.pages[0].questions[0].answer[0] as Record<string, unknown>).yesId
+    const incoming = JSON.parse(JSON.stringify(original))
+    incoming.pages[0].questions[0].answer[0].yesId = 'q1-yes'
+    const spy = vi.spyOn(globalThis, 'structuredClone')
+    try {
+      await run(incoming, { drafts: true }, original)
+      expect(spy.mock.calls.filter(([value]) => value === original)).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
