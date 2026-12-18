@@ -1,6 +1,7 @@
 import { definePlugin, type CollectionAdminOptions } from 'payload'
 import { deepMergeSimple } from 'payload/shared'
 import { Questionnaires } from './collections/Questionnaires.js'
+import { bundledTranslations } from './translations/languages/index.js'
 import { en } from './translations/languages/en.js'
 
 export type QuestionnairePluginOptions = {
@@ -16,7 +17,14 @@ const defineQuestionnairePlugin = definePlugin<QuestionnairePluginOptions>({
     const languages = config.i18n?.supportedLanguages
       ? Object.keys(config.i18n.supportedLanguages)
       : ['en']
-    const translations = Object.fromEntries(languages.map((language) => [language, en]))
+    const translations = Object.fromEntries(
+      languages.map((language) => [
+        language,
+        Object.hasOwn(bundledTranslations, language)
+          ? bundledTranslations[language as keyof typeof bundledTranslations]
+          : en,
+      ]),
+    )
     return {
       ...config,
       collections: [
