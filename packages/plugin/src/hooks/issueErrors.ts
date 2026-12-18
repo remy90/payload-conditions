@@ -5,8 +5,7 @@ import {
   type QuestionnaireIssueCode,
 } from '@remy90/payload-conditions-engine'
 import {
-  type StoredAnswer,
-  type StoredQuestion,
+  firstUsableAnswerIndex,
   type StoredQuestionnaire,
 } from '@remy90/payload-conditions-engine/payload'
 import type { ValidationFieldError } from 'payload'
@@ -51,22 +50,6 @@ const pageKey = (pageId: string, questionId?: string, optionId?: string) =>
   JSON.stringify([pageId, questionId, optionId])
 const id = (value: unknown): string | undefined =>
   value == null || value === '' ? undefined : String(value)
-
-/**
- * Mirrors the adapter's row rules in `fromPayloadQuestionnaire`: a question needs an id and its
- * first usable answer block. Returns that block's index, or -1 when the adapter drops the row.
- */
-const eligibleAnswerIndex = (question: StoredQuestion): number =>
-  id(question.id) === undefined
-    ? -1
-    : (question.answer ?? []).findIndex(
-        (answer: StoredAnswer) =>
-          answer.blockType === 'choice' ||
-          answer.blockType === 'text' ||
-          (answer.blockType === 'yesNo' &&
-            id(answer.yesId) !== undefined &&
-            id(answer.noId) !== undefined),
-      )
 
 const errorLabel = (path: string, blocksField: string, context: TranslationContext): string => {
   const rows: Record<string, TranslationKey> = {
@@ -120,14 +103,14 @@ export const issueErrors = (
     locations.push({ pageId, path })
     addId(pageId, `${path}.id`)
     for (const [q, question] of (page.questions ?? []).entries()) {
-      const a = eligibleAnswerIndex(question)
-      if (a === -1) continue
+      const answerIndex = firstUsableAnswerIndex(question)
+      if (answerIndex === -1) continue
       const questionId = String(question.id)
       const questionPath = `${path}.questions.${q}`
       locations.push({ pageId, questionId, path: questionPath })
       addId(questionId, `${questionPath}.id`)
-      const answer = question.answer[a]
-      const answerPath = `${questionPath}.answer.${a}`
+      const answer = question.answer![answerIndex]
+      const answerPath = `${questionPath}.answer.${answerIndex}`
       if (answer.blockType === 'yesNo') {
         for (const key of ['yes', 'no'] as const) {
           const optionId = String(answer[`${key}Id`])
