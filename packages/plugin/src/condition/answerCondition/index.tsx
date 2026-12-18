@@ -3,7 +3,7 @@
 import { SelectInput, useField, useFormFields, useTranslation } from '@payloadcms/ui'
 import type { TextFieldClientComponent } from 'payload'
 import { useMemo } from 'react'
-import { buildAnswerOptions } from '../options.js'
+import { answerFingerprint, answerOptionsFrom } from '../selectors.js'
 import { selectedOptionValue } from '../helper.js'
 import { translate } from '../../translations/index.js'
 
@@ -12,8 +12,8 @@ export const AnswerCondition: TextFieldClientComponent = ({ path: fieldPath, fie
     potentiallyStalePath: fieldPath,
   })
   const { t } = useTranslation()
-  const fields = useFormFields(([fields]) => fields)
-  const options = useMemo(() => buildAnswerOptions(fields, path), [fields, path])
+  const fingerprint = useFormFields(([fields]) => answerFingerprint(fields, path))
+  const options = useMemo(() => answerOptionsFrom(fingerprint), [fingerprint])
 
   return (
     <SelectInput

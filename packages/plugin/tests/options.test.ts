@@ -386,3 +386,35 @@ describe('question options', () => {
     }
   })
 })
+
+describe('translated question options', () => {
+  const unlabelled = () => {
+    const fields = answerState({ blockType: 'yesNo' })
+    fields['pages.0.questions.0.label'] = { value: 'Named' }
+    return fields
+  }
+  const translator = (key: string, options?: Record<string, unknown>) =>
+    key === 'plugin-questionnaire:questionNumber' ? `Frage ${options?.number}` : key
+
+  it('reuses the cached result for repeated calls with a translator', () => {
+    const fields = answerState({ blockType: 'yesNo' })
+    const first = buildQuestionOptions(fields, answerPath, { t: translator })
+    expect(buildQuestionOptions(fields, answerPath, { t: translator })).toBe(first)
+    expect(first).toEqual([{ value: 'question-id', label: 'Frage 1' }])
+  })
+
+  it('returns the shared options when every question has a label', () => {
+    const fields = unlabelled()
+    expect(buildQuestionOptions(fields, answerPath, { t: translator })).toBe(
+      buildQuestionOptions(fields, answerPath),
+    )
+  })
+
+  it('translates the fallback per translator', () => {
+    const fields = answerState({ blockType: 'yesNo' })
+    const english = buildQuestionOptions(fields, answerPath, { t: (key: string) => key })
+    const german = buildQuestionOptions(fields, answerPath, { t: translator })
+    expect(english).not.toBe(german)
+    expect(german[0].label).toBe('Frage 1')
+  })
+})
