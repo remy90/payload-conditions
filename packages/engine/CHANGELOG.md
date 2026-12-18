@@ -8,8 +8,9 @@ There is no data migration.
 
 - Add `/react` with `useQuestionnaire(questionnaire)`: answers, visible pages, current page, page issues, navigation, restart and Live Preview answer pruning. `react` is an optional peer (`>=18.0.0`). The root and `/payload` entries never import it, and a test checks the built output.
 - Add `explainPages(questionnaire, options?)` and `answerLabels(questionnaire, answers)`. `explainPages` reads the engine's own matching results and accepts an `operatorLabels` map for translation. `defaultOperatorLabels` is exported.
-- Add `answersToRecord(questionnaire, answers, { format })` and `answersFromRecord(questionnaire, record)` to move between answers and JSON keyed by question name. `format: 'labels'` writes option labels.
-- Add the `is_answered` and `is_empty` operators for Yes / No, choice and Free text. They take no `answerId`. `operatorsFor` lists them, and `isUnaryOperator`, `unaryOperators` and `UnaryOperator` are exported.
+- Add `answersToRecord(questionnaire, answers, { format })` and `answersFromRecord(questionnaire, record)` to move between answers and JSON keyed by question name. `format: 'labels'` writes option labels. Only `hasMany` choice answers write arrays.
+- Add `labelKey(label)`, the label normalization behind the duplicate option label check, and `firstUsableAnswerIndex(question)` from `/payload`, the answer block the adapter picks for a stored question.
+- Add the `is_answered` and `is_empty` operators for Yes / No, choice and Free text. They take no `answerId`. `operatorsFor` lists them, and `isUnaryOperator` (now a guard for any value), `unaryOperators` and `UnaryOperator` are exported.
 - Add `multiline?: boolean` to the Free text answer type and the stored type.
 
 ### Changed

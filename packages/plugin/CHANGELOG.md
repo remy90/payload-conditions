@@ -15,7 +15,7 @@ There is no data migration for existing data. Depends on engine `^0.4.0` through
 
 ### Changed
 
-- Subscribe the condition selects to the rows they read instead of the whole form. Typing in a title or placeholder no longer re-renders every condition select, and translated question options are cached.
+- Subscribe each condition select to the rows it reads. Typing in a title or placeholder no longer re-renders every condition select, and translated question options are cached.
 - Cut quadratic work on save and publish: `questionnaireBeforeChange` compares documents without cloning them, `validateName` counts names once per request, and `issueErrors` uses indexed lookups.
 - Compare option labels after Unicode NFC normalization, trimming and locale lowercasing. Questions with labels in non-Latin scripts get names `question`, `question_2` and so on.
 - Keep the peer range at `payload` and `@payloadcms/ui` `^3.94.0`. `definePlugin` first shipped in 3.83.0, so that is a hard lower bound. Releases 3.83 to 3.93 are untested, and the suite runs only against 3.94.0.

@@ -60,7 +60,7 @@ type Atom = {
   positive: boolean
   single: boolean
   optionCount: number
-  /** Unary atoms constrain whether the question has an answer, not which one. */
+  /** Unary atoms constrain whether the question has an answer. */
   unary?: 'answered' | 'empty'
   /** The atom can never hold, such as is_empty on a required question that is always shown. */
   impossible?: boolean

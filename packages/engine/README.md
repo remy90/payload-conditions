@@ -5,7 +5,7 @@ Conditional questionnaires without a framework. The engine decides which pages a
 - Evaluate page conditions with `equals`, `not_equals`, `in`, `not_in`, `is_answered` and `is_empty`.
 - Check a definition before publishing: contradictions, unreachable pages, bad references.
 - `useQuestionnaire`, a headless React hook, from `@remy90/payload-conditions-engine/react`.
-- `explainPages` and `answerLabels` for a live logic panel.
+- `explainPages` and `answerLabels` for a live logic panel, with `defaultOperatorLabels` as the default label map.
 - `answersToRecord` and `answersFromRecord` for JSON keyed by question name.
 
 ## Install
@@ -102,7 +102,7 @@ const summary = answerLabels(questionnaire, answers)
 
 ### Serialize answers by name
 
-Consumers usually store JSON keyed by `question.name`, not by row id.
+Consumers usually store JSON keyed by `question.name`.
 
 ```ts
 import { answersToRecord, answersFromRecord } from '@remy90/payload-conditions-engine'
@@ -139,9 +139,9 @@ function Respondent({ doc }) {
 
 ## Exports
 
-The root exports the types `Questionnaire`, `Page`, `Question`, `Answer`, `Option`, `Condition`, `ConditionGroup`, `Operator`, `Match`, `Answers`, `AnswerIssue`, `QuestionnaireIssue` and `QuestionnaireIssueCode`, plus `questionnaireIssueCodes`, `operators`, `matchModes` and `operatorsFor`. The explain and record helpers export `PageExplanation`, `GroupExplanation`, `ConditionExplanation`, `AnswerLabel`, `ExplainOptions`, `OperatorLabels` and `AnswerRecord`.
+The root exports the types `Questionnaire`, `Page`, `Question`, `Answer`, `Option`, `Condition`, `ConditionGroup`, `Operator`, `Match`, `Answers`, `AnswerIssue`, `QuestionnaireIssue` and `QuestionnaireIssueCode`, `UnaryOperator`, plus `questionnaireIssueCodes`, `operators`, `unaryOperators`, `isUnaryOperator`, `matchModes`, `operatorsFor` and `labelKey`. The explain and record helpers export `PageExplanation`, `GroupExplanation`, `ConditionExplanation`, `AnswerLabel`, `ExplainOptions`, `OperatorLabels` and `AnswerRecord`.
 
-The `/payload` entry exports `fromPayloadQuestionnaire` and `StoredQuestionnaire`, `StoredPage`, `StoredQuestion`, `StoredAnswer`, `StoredYesNo`, `StoredChoice`, `StoredText`, `StoredOption`, `StoredConditionGroup`, `StoredCondition`, `StoredUnknownBlock` and `StoredId`.
+The `/payload` entry exports `fromPayloadQuestionnaire`, `firstUsableAnswerIndex` and `StoredQuestionnaire`, `StoredPage`, `StoredQuestion`, `StoredAnswer`, `StoredYesNo`, `StoredChoice`, `StoredText`, `StoredOption`, `StoredConditionGroup`, `StoredCondition`, `StoredUnknownBlock` and `StoredId`.
 
 ## Definition validation
 

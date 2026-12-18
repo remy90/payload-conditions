@@ -53,7 +53,7 @@ const countNames = (pages: unknown[]): Map<string, number> => {
 }
 
 // Payload runs this validator once per question. The counts live in the request, keyed by the
-// pages array, so a publish reads every question once instead of once per question.
+// pages array, so a publish counts the names once for the whole document.
 const requestNameCounts = (pages: unknown[], req: Context['req']): Map<string, number> => {
   if (!req?.context) return countNames(pages)
   let cache = req.context[nameCountsKey]
