@@ -91,7 +91,7 @@ The `/payload` entry exports `fromPayloadQuestionnaire` and `StoredQuestionnaire
 | `unknownAnswer`, `operatorMismatch` | Invalid answer reference or operator |
 | `contradiction`, `unreachablePage` | Conditions cannot match, or a page cannot become visible |
 
-The `unreachablePage` check reports only certain cases in one forward pass and does not combine constraints across groups, so an unflagged page can still be unreachable.
+The `unreachablePage` check searches for answers that make each page visible. A condition matches only while its source page is visible, so a page inherits the conditions of every page it reads from. The search combines constraints across groups and knows when the conditions rule out every option of a question. `contradiction` still marks opposing conditions inside one `all` group. A condition with a reference error is reported on its own and leaves reachability open. The search stops after a fixed number of steps, and a page that runs out is left unflagged; in testing this took ten `any` groups of nine conditions each, all competing for the same questions.
 
 Names match `^[a-z][a-z0-9_]*$` and must be unique across the questionnaire. Option labels must be unique within a question; Yes and No labels must differ. The plugin also enforces field limits: title 200, question label 500, option labels 200, placeholder 200, name 64 and page title 120 characters. Free text `maxLength` must be an integer from 1 to 10000. Collections require pages and questions; groups require conditions, and choices require at least two options. See the plugin README for Payload's draft and publish gates.
 

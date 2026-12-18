@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Make the `unreachablePage` check follow dependencies between pages. A page now inherits the conditions of the pages its source questions sit on, so `foo is not Bar` on one page followed by `foo is Bar` on a page that depends on it is reported. The check also combines constraints across groups and reports conditions that rule out every option. Questionnaires with such pages passed `checkQuestionnaire` before and fail now.
+
 ## 0.3.0
 
 Version 1.0.0 was published briefly and withdrawn. That npm release is deprecated; use 0.3.0 or later.

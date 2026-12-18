@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Publishing now rejects pages that can never show because they conflict with the conditions of an earlier page they depend on. The engine's `unreachablePage` check also combines constraints across groups. Existing published questionnaires with such pages fail on their next publish.
+
 ## 0.3.0
 
 This entry covers changes since 0.2.2. Version 1.0.0 was published briefly and withdrawn.
