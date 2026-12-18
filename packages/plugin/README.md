@@ -19,7 +19,7 @@ Use Payload and `@payloadcms/ui` `^3.94.0` with React 19 and matching `react-dom
 
 ### Why `^3.94.0`
 
-The plugin is built with `definePlugin`, which first shipped in `payload@3.83.0`. It is missing in 3.81 and 3.82, so 3.83 is a hard lower bound. Releases 3.83 to 3.93 are untested. The test suite, including the SQLite localization and draft and publish tests, runs only against 3.94.0, so the peer range stays at `^3.94.0` instead of promising versions nobody checked. If you run an older 3.83+ release and it works, tell us in an issue.
+The plugin is built with `definePlugin`, which first shipped in `payload@3.83.0`. It is missing in 3.81 and 3.82, so 3.83 is a hard lower bound. Releases 3.83 to 3.93 are untested. The test suite, including the SQLite localization and draft and publish tests, runs only against 3.94.0, so the peer range is `^3.94.0`, the only version the tests cover. If you run an older 3.83+ release and it works, tell us in an issue.
 
 ## Configure
 

@@ -1,11 +1,13 @@
 import type { FormState } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { yesNoAnswerBlock } from '../src/blocks/Answers/yesNo.js'
+import { labelQuestionOptions } from '../src/condition/options.js'
+import { questionChoices } from '../src/condition/formIndex.js'
 import {
-  buildAnswerOptions,
-  buildOperatorOptions,
-  buildQuestionOptions,
-} from '../src/condition/options.js'
+  answerOptionsFor as buildAnswerOptions,
+  operatorOptionsAt as buildOperatorOptions,
+  questionOptionsFor as buildQuestionOptions,
+} from './conditionOptions.js'
 import { formIndex } from '../src/condition/formIndex.js'
 
 // Payload 3 stores array and blocks row counts at their parent paths.
@@ -77,9 +79,9 @@ describe('answer options', () => {
         expect(buildAnswerOptions(fields, `${path}.answerId`)).toEqual(
           blockType === 'text' ? [] : [{ label: 'First answer', value: 'first-answer' }],
         )
-        expect(buildQuestionOptions(fields, `${path}.questionId`)).toEqual(
-          blockType === 'text' ? [] : [{ label: 'First question', value: 'question-id' }],
-        )
+        expect(buildQuestionOptions(fields, `${path}.questionId`)).toEqual([
+          { label: 'First question', value: 'question-id' },
+        ])
       }
     },
   )
@@ -278,10 +280,10 @@ describe('shared form index', () => {
       fields[`pages.1.conditionGroups.0.conditions.${row}.questionId`] = { value: 'question-id' }
     }
     const index = formIndex(fields)
-    const options = buildQuestionOptions(fields, answerPath)
+    const choices = questionChoices(fields, answerPath)
     for (let row = 0; row < 30; row++) {
       const path = `pages.1.conditionGroups.0.conditions.${row}`
-      expect(buildQuestionOptions(fields, `${path}.questionId`)).toBe(options)
+      expect(questionChoices(fields, `${path}.questionId`)).toBe(choices)
       buildAnswerOptions(fields, `${path}.answerId`)
       buildOperatorOptions(fields, `${path}.operator`)
       expect(formIndex(fields)).toBe(index)
@@ -374,9 +376,10 @@ describe('question options', () => {
       buildQuestionOptions(fields, 'pages.1.conditionGroups.0.conditions.0.questionId'),
     ).toEqual([
       { label: 'First question', value: 'first' },
+      { label: 'Question 2', value: 'text' },
       { label: 'Pick one', value: 'multiple' },
     ])
-    for (const id of ['current', 'later', 'text']) {
+    for (const id of ['current', 'later']) {
       const selected = {
         ...fields,
         'pages.1.conditionGroups.0.conditions.0.questionId': { value: id },
@@ -384,6 +387,17 @@ describe('question options', () => {
       expect(buildAnswerOptions(selected, answerPath)).toEqual([])
       expect(buildOperatorOptions(selected, answerPath)).toEqual([])
     }
+  })
+})
+
+describe('text source questions', () => {
+  it('allows only the unary operators and no answers', () => {
+    const fields = answerState({ blockType: 'text', placeholder: 'Type' })
+    expect(buildOperatorOptions(fields, answerPath)).toEqual([
+      { label: 'is answered', value: 'is_answered' },
+      { label: 'is empty', value: 'is_empty' },
+    ])
+    expect(buildAnswerOptions(fields, answerPath)).toEqual([])
   })
 })
 
@@ -396,18 +410,9 @@ describe('translated question options', () => {
   const translator = (key: string, options?: Record<string, unknown>) =>
     key === 'plugin-questionnaire:questionNumber' ? `Frage ${options?.number}` : key
 
-  it('reuses the cached result for repeated calls with a translator', () => {
-    const fields = answerState({ blockType: 'yesNo' })
-    const first = buildQuestionOptions(fields, answerPath, { t: translator })
-    expect(buildQuestionOptions(fields, answerPath, { t: translator })).toBe(first)
-    expect(first).toEqual([{ value: 'question-id', label: 'Frage 1' }])
-  })
-
   it('returns the shared options when every question has a label', () => {
-    const fields = unlabelled()
-    expect(buildQuestionOptions(fields, answerPath, { t: translator })).toBe(
-      buildQuestionOptions(fields, answerPath),
-    )
+    const choices = questionChoices(unlabelled(), answerPath)
+    expect(labelQuestionOptions(choices, { t: translator })).toBe(choices.options)
   })
 
   it('translates the fallback per translator', () => {

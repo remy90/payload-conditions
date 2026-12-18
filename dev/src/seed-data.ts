@@ -40,7 +40,12 @@ const choice = (
     },
   ],
 })
-const text = (id: string, label: string, multiline = false, placeholder = 'Type your answer…'): StoredQuestion => ({
+const text = (
+  id: string,
+  label: string,
+  multiline = false,
+  placeholder = 'Type your answer…',
+): StoredQuestion => ({
   id,
   name: name(id),
   label,

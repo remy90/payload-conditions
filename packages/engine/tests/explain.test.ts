@@ -29,19 +29,22 @@ describe('explainPages', () => {
     ['is_answered', 'travel', undefined, [], 'How are you travelling? is answered', false],
     ['is_empty', 'travel', undefined, [], 'How are you travelling? is empty', true],
     ['is_empty', 'travel', undefined, ['car'], 'How are you travelling? is empty', false],
-  ])('explains %s %s with the engine result', (operator, questionId, answerId, values, text, pass) => {
-    const document = withAnythingCondition({
-      questionId,
-      operator,
-      ...(answerId === undefined ? {} : { answerId }),
-    })
-    const explanation = explainPages(document)(new Map([[questionId, values]])).at(-1)
-    expect(explanation?.pass).toBe(pass)
-    expect(explanation?.groups[0].conditions).toEqual([{ text, pass }])
-    expect(explanation?.pass).toBe(
-      evaluatePage(document, 'anything', new Map([[questionId, values]])),
-    )
-  })
+  ])(
+    'explains %s %s with the engine result',
+    (operator, questionId, answerId, values, text, pass) => {
+      const document = withAnythingCondition({
+        questionId,
+        operator,
+        ...(answerId === undefined ? {} : { answerId }),
+      })
+      const explanation = explainPages(document)(new Map([[questionId, values]])).at(-1)
+      expect(explanation?.pass).toBe(pass)
+      expect(explanation?.groups[0].conditions).toEqual([{ text, pass }])
+      expect(explanation?.pass).toBe(
+        evaluatePage(document, 'anything', new Map([[questionId, values]])),
+      )
+    },
+  )
 
   it('reports page, group and condition results for several groups', () => {
     const explanation = explainPages(tripQuestionnaire)(
@@ -131,8 +134,8 @@ describe('answerLabels', () => {
   })
 
   it('joins several selections and keeps unknown ids as written', () => {
-    expect(
-      answerLabels(tripQuestionnaire, new Map([['ages', ['under2', 'odd']]])),
-    ).toEqual([{ id: 'ages', question: 'Which age groups?', value: 'Under 2, odd' }])
+    expect(answerLabels(tripQuestionnaire, new Map([['ages', ['under2', 'odd']]]))).toEqual([
+      { id: 'ages', question: 'Which age groups?', value: 'Under 2, odd' },
+    ])
   })
 })

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { applyAnswer, checkQuestionnaire, evaluatePage, nextPageId } from '../src/index.js'
-import { fromPayloadQuestionnaire, type StoredQuestionnaire } from '../src/payload.js'
+import {
+  firstUsableAnswerIndex,
+  fromPayloadQuestionnaire,
+  type StoredQuestionnaire,
+} from '../src/payload.js'
 
 describe('Payload document adapter', () => {
   it('maps the stored schema, ids, titles and defaults without mutating the document', () => {
@@ -322,5 +326,37 @@ describe('Payload document adapter', () => {
     })
     expect(evaluatePage(q, 'broken', new Map([['a', ['yes']]]))).toBe(false)
     expect(evaluatePage(q, 'any', new Map([['a', ['yes']]]))).toBe(true)
+  })
+})
+
+describe('firstUsableAnswerIndex', () => {
+  it('returns the first answer block the adapter can convert', () => {
+    expect(
+      firstUsableAnswerIndex({
+        id: 'q',
+        answer: [
+          { blockType: 'yesNo', yesId: 'y' },
+          { blockType: 'mystery' },
+          { blockType: 'text' },
+        ],
+      }),
+    ).toBe(2)
+  })
+
+  it('returns -1 without a question id or a usable answer', () => {
+    expect(firstUsableAnswerIndex({ answer: [{ blockType: 'text' }] })).toBe(-1)
+    expect(firstUsableAnswerIndex({ id: 'q', answer: [{ blockType: 'mystery' }] })).toBe(-1)
+    expect(firstUsableAnswerIndex({ id: 'q' })).toBe(-1)
+  })
+
+  it('agrees with fromPayloadQuestionnaire on which questions survive', () => {
+    const questions = [
+      { id: 'a', answer: [{ blockType: 'yesNo', yesId: 'y', noId: '' }, { blockType: 'choice' }] },
+      { id: '', answer: [{ blockType: 'text' }] },
+      { id: 'c', answer: [] },
+    ]
+    const doc: StoredQuestionnaire = { pages: [{ id: 'p', blockType: 'page', questions }] }
+    const kept = fromPayloadQuestionnaire(doc).pages[0].questions.map((q) => q.id)
+    expect(kept).toEqual(questions.filter((q) => firstUsableAnswerIndex(q) !== -1).map((q) => q.id))
   })
 })

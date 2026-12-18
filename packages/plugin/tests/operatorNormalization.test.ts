@@ -2,7 +2,7 @@ import type { FormState } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { normalizeQuestionnaire } from '../src/condition/normalizeQuestionnaire.js'
 import { normalizeOperator } from '../src/condition/normalizeOperator.js'
-import { operatorState } from '../src/condition/options.js'
+import { operatorStateAt as operatorState } from './conditionOptions.js'
 
 const choices = (multiple: boolean) => ({
   blockType: 'choice',

@@ -1,9 +1,16 @@
-export const operators = ['equals', 'not_equals', 'in', 'not_in', 'is_answered', 'is_empty'] as const
+export const operators = [
+  'equals',
+  'not_equals',
+  'in',
+  'not_in',
+  'is_answered',
+  'is_empty',
+] as const
 export type Operator = (typeof operators)[number]
 export const unaryOperators = ['is_answered', 'is_empty'] as const
 export type UnaryOperator = (typeof unaryOperators)[number]
-export function isUnaryOperator(operator: Operator): operator is UnaryOperator {
-  return operator === 'is_answered' || operator === 'is_empty'
+export function isUnaryOperator(operator: unknown): operator is UnaryOperator {
+  return unaryOperators.some((known) => known === operator)
 }
 export const matchModes = ['all', 'any'] as const
 export type Match = (typeof matchModes)[number]

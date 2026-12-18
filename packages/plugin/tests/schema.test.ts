@@ -106,7 +106,8 @@ describe('localized option', () => {
         if (!('name' in field) || !field.name) return []
         const path = `${prefix}${field.name}`
         const own: [string, boolean][] = [[path, !!('localized' in field && field.localized)]]
-        if (field.type === 'array') return [...own, ...Object.entries(collect(field.fields, `${path}.`))]
+        if (field.type === 'array')
+          return [...own, ...Object.entries(collect(field.fields, `${path}.`))]
         if (field.type === 'blocks')
           return [
             ...own,
@@ -131,7 +132,9 @@ describe('localized option', () => {
   })
 
   it('localizes exactly the display strings', () => {
-    const localized = Object.entries(collect(createQuestionnairesCollection({ localized: true }).fields))
+    const localized = Object.entries(
+      collect(createQuestionnairesCollection({ localized: true }).fields),
+    )
       .filter(([, value]) => value)
       .map(([path]) => path)
     expect(localized.sort()).toEqual(

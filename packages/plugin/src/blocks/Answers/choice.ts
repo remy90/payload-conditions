@@ -18,7 +18,9 @@ export const createChoiceAnswerBlock = (localized = false): Block => ({
       labels: { singular: label('option'), plural: label('options') },
       minRows: 2,
       required: true,
-      fields: [{ ...textField('label', 'option', 200, true, localized), validate: validateOptionLabel }],
+      fields: [
+        { ...textField('label', 'option', 200, true, localized), validate: validateOptionLabel },
+      ],
     },
   ],
 })

@@ -1,6 +1,10 @@
 import { definePlugin, type CollectionAdminOptions, type CollectionConfig } from 'payload'
 import { deepMergeSimple } from 'payload/shared'
-import { Questionnaires, createQuestionnairesCollection } from './collections/Questionnaires.js'
+import {
+  Questionnaires,
+  createQuestionnairesCollection,
+  type QuestionnairesCollectionOptions,
+} from './collections/Questionnaires.js'
 import { bundledTranslations } from './translations/languages/index.js'
 import { en } from './translations/languages/en.js'
 
@@ -16,7 +20,14 @@ export type QuestionnairePluginOptions = {
 
 const defineQuestionnairePlugin = definePlugin<QuestionnairePluginOptions>({
   slug: 'questionnaire',
-  plugin: ({ config, enabled = true, preview, livePreview, localized = false, collectionOverrides }) => {
+  plugin: ({
+    config,
+    enabled = true,
+    preview,
+    livePreview,
+    localized = false,
+    collectionOverrides,
+  }) => {
     if (!enabled) return config
     const languages = config.i18n?.supportedLanguages
       ? Object.keys(config.i18n.supportedLanguages)
@@ -44,10 +55,7 @@ const defineQuestionnairePlugin = definePlugin<QuestionnairePluginOptions>({
     const collection = collectionOverrides ? collectionOverrides(withAdmin) : withAdmin
     return {
       ...config,
-      collections: [
-        ...(config.collections ?? []),
-        collection,
-      ],
+      collections: [...(config.collections ?? []), collection],
       i18n: {
         ...config.i18n,
         translations: deepMergeSimple(translations, config.i18n?.translations ?? {}),
@@ -59,7 +67,7 @@ const defineQuestionnairePlugin = definePlugin<QuestionnairePluginOptions>({
 export const questionnairePlugin = (options: QuestionnairePluginOptions = {}) =>
   defineQuestionnairePlugin(options)
 
-export { Questionnaires, createQuestionnairesCollection }
+export { Questionnaires, createQuestionnairesCollection, type QuestionnairesCollectionOptions }
 export { QuestionnairePage, createQuestionnairePage } from './blocks/questionnairePage.js'
 export { questionnaireBeforeChange } from './hooks/questionnaireBeforeChange.js'
 export type * from '@remy90/payload-conditions-engine/payload'

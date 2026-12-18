@@ -1,18 +1,8 @@
+import { optionsOf } from './answerValues.js'
 import { resolveVisibility } from './index.js'
-import type { Answers, Question, Questionnaire } from './types.js'
+import type { Answers, Questionnaire } from './types.js'
 
 export type AnswerRecord = Record<string, string | string[]>
-
-function optionLabels(question: Question): ReadonlyMap<string, string> | undefined {
-  const answer = question.answer
-  if (answer.type === 'yesNo')
-    return new Map([
-      [answer.yes.id, answer.yes.label],
-      [answer.no.id, answer.no.label],
-    ])
-  if (answer.type === 'choice') return new Map(answer.options.map((o) => [o.id, o.label]))
-  return undefined
-}
 
 /**
  * Writes the answers to visible questions as JSON keyed by question name. Single answers
@@ -36,10 +26,13 @@ export function answersToRecord(
       seen.add(question.id)
       const values = (visible.get(question.id) ?? []).filter((value) => value.trim().length > 0)
       if (!values.length || Object.hasOwn(record, question.name)) continue
-      const labels = options.format === 'labels' ? optionLabels(question) : undefined
+      const labels =
+        options.format === 'labels'
+          ? new Map(optionsOf(question.answer).map((option) => [option.id, option.label]))
+          : undefined
       const written = labels ? values.map((value) => labels.get(value) ?? value) : values
       const many = question.answer.type === 'choice' && question.answer.hasMany
-      record[question.name] = many || written.length > 1 ? [...written] : written[0]
+      record[question.name] = many ? [...written] : written[0]
     }
   }
   return record

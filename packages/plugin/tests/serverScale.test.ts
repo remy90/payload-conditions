@@ -61,7 +61,7 @@ const warmUpMs = 100
 // Time per call in ms. Each sample repeats the work until it lasts long enough to swamp timer noise.
 const timePerCall = (run: () => void): number => {
   // Warm up so the JIT has optimised the code before anything is timed.
-  for (const start = performance.now(); performance.now() - start < warmUpMs; ) run()
+  for (const start = performance.now(); performance.now() - start < warmUpMs;) run()
   let repeats = 1
   for (;;) {
     const start = performance.now()

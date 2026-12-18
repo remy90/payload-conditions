@@ -1,9 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ValidationError, type CollectionBeforeChangeHook } from 'payload'
-import {
-  equalIgnoringUndefined,
-  questionnaireBeforeChange,
-} from '../src/hooks/questionnaireBeforeChange.js'
+import { questionnaireBeforeChange } from '../src/hooks/questionnaireBeforeChange.js'
 import { issueErrors } from '../src/hooks/issueErrors.js'
 
 const question = (
@@ -234,24 +231,6 @@ describe('publish gating and inline ValidationError', () => {
   })
 })
 
-describe('equalIgnoringUndefined', () => {
-  it.each([
-    [{ a: 1, b: undefined }, { a: 1 }, true],
-    [{ a: 1 }, { a: 1, b: undefined }, true],
-    [{ a: [{ b: undefined, c: 2 }] }, { a: [{ c: 2 }] }, true],
-    [{ a: 1 }, { a: 2 }, false],
-    [{ a: 1 }, { a: 1, b: null }, false],
-    [{ a: 1, b: 0 }, { a: 1 }, false],
-    [[1, 2], [1, 2, undefined], false],
-    [[1, 2], { 0: 1, 1: 2 }, false],
-    [null, {}, false],
-    [{ a: null }, { a: undefined }, false],
-    [NaN, NaN, true],
-  ])('compares %j with %j', (a, b, expected) => {
-    expect(equalIgnoringUndefined(a, b)).toBe(expected)
-  })
-})
-
 describe('unary conditions without an answerId', () => {
   const unaryDocument = () => ({
     title: 'Survey',
@@ -310,8 +289,37 @@ describe('unary conditions without an answerId', () => {
 
   it('accepts valid unary conditions on publish and saves drafts', async () => {
     const data = unaryDocument()
-    data.pages[1].conditionGroups![0].conditions = [{ id: 'c1', questionId: 'q2', operator: 'is_answered' }]
+    data.pages[1].conditionGroups![0].conditions = [
+      { id: 'c1', questionId: 'q2', operator: 'is_answered' },
+    ]
     await expect(run({ ...data, _status: 'published' })).resolves.toBeDefined()
     await expect(run({ ...unaryDocument(), _status: 'draft' })).resolves.toBeDefined()
+  })
+})
+
+describe('unchanged saves', () => {
+  it('does not clone the stored document when the blocks are unchanged', async () => {
+    const original = document()
+    const spy = vi.spyOn(globalThis, 'structuredClone')
+    try {
+      await run(JSON.parse(JSON.stringify(original)), { drafts: true }, original)
+      expect(spy.mock.calls.filter(([value]) => value === original)).toHaveLength(0)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('still compares against the repaired stored document when the blocks differ raw', async () => {
+    const original = document()
+    delete (original.pages[0].questions[0].answer[0] as Record<string, unknown>).yesId
+    const incoming = JSON.parse(JSON.stringify(original))
+    incoming.pages[0].questions[0].answer[0].yesId = 'q1-yes'
+    const spy = vi.spyOn(globalThis, 'structuredClone')
+    try {
+      await run(incoming, { drafts: true }, original)
+      expect(spy.mock.calls.filter(([value]) => value === original)).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

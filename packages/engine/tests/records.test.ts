@@ -74,6 +74,10 @@ describe('answersToRecord', () => {
     })
   })
 
+  it('writes the first value as a string for a question without hasMany', () => {
+    expect(answersToRecord(trip, answers(['t-id', ['car', 'train']]))).toEqual({ transport: 'car' })
+  })
+
   it('writes option labels with format labels and leaves text as typed', () => {
     const record = answersToRecord(
       trip,
@@ -111,12 +115,6 @@ describe('answersToRecord', () => {
     const input = answers(['a-id', ['u2']])
     answersToRecord(trip, input)
     expect([...input]).toEqual([['a-id', ['u2']]])
-  })
-
-  it('serializes a single choice that holds several values as an array of its values', () => {
-    expect(answersToRecord(trip, answers(['t-id', ['car', 'train']]))).toEqual({
-      transport: ['car', 'train'],
-    })
   })
 })
 
@@ -158,9 +156,9 @@ describe('answersFromRecord', () => {
   })
 
   it('ignores names that only exist on the prototype', () => {
-    expect([...answersFromRecord(trip, JSON.parse('{"__proto__": "x", "constructor": "y"}'))]).toEqual(
-      [],
-    )
+    expect([
+      ...answersFromRecord(trip, JSON.parse('{"__proto__": "x", "constructor": "y"}')),
+    ]).toEqual([])
   })
 
   it('round-trips visible answers through the record', () => {

@@ -1,3 +1,5 @@
+import { optionsOf } from './answerValues.js'
+import { labelKey } from './labelKey.js'
 import {
   isUnaryOperator,
   operatorsFor,
@@ -19,7 +21,13 @@ type Constraints = {
 function contradicts(condition: Condition, constraints: Map<string, Constraints>): boolean {
   let state = constraints.get(condition.questionId)
   if (!state) {
-    state = { answered: false, empty: false, notEquals: new Set(), inside: new Set(), outside: new Set() }
+    state = {
+      answered: false,
+      empty: false,
+      notEquals: new Set(),
+      inside: new Set(),
+      outside: new Set(),
+    }
     constraints.set(condition.questionId, state)
   }
   const answer = condition.answerId ?? ''
@@ -58,7 +66,7 @@ type Atom = {
   positive: boolean
   single: boolean
   optionCount: number
-  /** Unary atoms constrain whether the question has an answer, not which one. */
+  /** Unary atoms constrain whether the question has an answer. */
   unary?: 'answered' | 'empty'
   /** The atom can never hold, such as is_empty on a required question that is always shown. */
   impossible?: boolean
@@ -68,7 +76,10 @@ type Formula = Atom | { all: boolean; children: Formula[] }
 type Goals = { goal: Formula | number; next: Goals | undefined }
 type Store = {
   pages: Set<number>
-  states: Map<string, { positive: Set<string>; negative: Set<string>; answered: Set<true>; empty: Set<true> }>
+  states: Map<
+    string,
+    { positive: Set<string>; negative: Set<string>; answered: Set<true>; empty: Set<true> }
+  >
   /** Alternating sets and the values added to them, for undoing a failed branch. */
   trail: unknown[]
 }
@@ -228,12 +239,7 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
       const location = { pageId: page.id, questionId: question.id }
       checkId(question.id, location)
       const answer = question.answer
-      const options =
-        answer.type === 'yesNo'
-          ? [answer.yes, answer.no]
-          : answer.type === 'choice'
-            ? answer.options
-            : []
+      const options = optionsOf(answer)
       if (!sources.has(question.id))
         sources.set(question.id, {
           question,
@@ -244,7 +250,7 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
       for (const option of options) {
         const optionLocation = { ...location, optionId: option.id }
         checkId(option.id, optionLocation)
-        const label = option.label.normalize('NFC').trim().toLocaleLowerCase()
+        const label = labelKey(option.label)
         if (!label)
           issues.push({ code: 'blankText', message: 'Enter an option label.', ...optionLocation })
         if (labels.has(label))

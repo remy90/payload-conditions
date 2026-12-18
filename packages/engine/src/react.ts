@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { optionsOf } from './answerValues.js'
 import {
   applyAnswer,
   nextPageId,
@@ -8,6 +9,7 @@ import {
   resolveVisibility,
   validatePageAnswers,
   type Answers,
+  type Question,
   type Questionnaire,
 } from './index.js'
 
@@ -16,7 +18,6 @@ function pruneAnswers(
   questionnaire: Questionnaire,
   answers: Answers,
 ): Answers {
-  type Question = Questionnaire['pages'][number]['questions'][number]
   const previousTypes = new Map<string, Question['answer']['type']>()
   for (const page of previousQuestionnaire.pages) {
     for (const question of page.questions) {
@@ -33,11 +34,7 @@ function pruneAnswers(
   for (const [id, values] of answers) {
     const answer = questions.get(id)?.answer
     const optionIds =
-      answer?.type === 'yesNo'
-        ? [answer.yes.id, answer.no.id]
-        : answer?.type === 'choice'
-          ? answer.options.map((option) => option.id)
-          : undefined
+      answer && answer.type !== 'text' ? optionsOf(answer).map((o) => o.id) : undefined
     const kept =
       !answer || previousTypes.get(id) !== answer.type
         ? []
@@ -85,9 +82,7 @@ export function useQuestionnaire(questionnaire: Questionnaire) {
   }
   const visiblePages = questionnaire.pages.filter((page) => visiblePageIds.has(page.id))
   const currentPage = visiblePages.find((page) => page.id === state.pageId)
-  const pageIssues = currentPage
-    ? validatePageAnswers(questionnaire, currentPage.id, answers)
-    : []
+  const pageIssues = currentPage ? validatePageAnswers(questionnaire, currentPage.id, answers) : []
   return {
     answers,
     visiblePages,

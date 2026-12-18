@@ -7,31 +7,8 @@ import { ValidationError, type CollectionBeforeChangeHook } from 'payload'
 import { normalizeQuestionnaire } from '../condition/normalizeQuestionnaire.js'
 import { hasInvalidQuestionnaireArrays } from '../condition/storedShape.js'
 import { issueErrors } from './issueErrors.js'
+import { equalIgnoringUndefined } from './equalIgnoringUndefined.js'
 import { fillQuestionNames } from '../fields/names.js'
-
-// Payload adds undefined fields while traversing an update, so undefined keys count as absent.
-export const equalIgnoringUndefined = (a: unknown, b: unknown): boolean => {
-  if (Object.is(a, b)) return true
-  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return (
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((child, index) => equalIgnoringUndefined(child, b[index]))
-    )
-  }
-  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false
-  const left = a as Record<string, unknown>
-  const right = b as Record<string, unknown>
-  for (const key of Object.keys(left)) {
-    if (left[key] !== undefined && !equalIgnoringUndefined(left[key], right[key])) return false
-  }
-  for (const key of Object.keys(right)) {
-    if (right[key] !== undefined && left[key] === undefined) return false
-  }
-  return true
-}
 
 export const questionnaireBeforeChange =
   (blocksField = 'pages'): CollectionBeforeChangeHook =>
@@ -56,15 +33,19 @@ export const questionnaireBeforeChange =
             },
           ) as typeof data)
     }
-    const previous = originalDoc && normalize(structuredClone(originalDoc))
     const normalized = normalize(data)
     const document = { ...originalDoc, ...normalized }
-    if (
-      previous &&
-      document._status === previous._status &&
-      equalIgnoringUndefined(document[blocksField], previous[blocksField])
-    )
-      return normalized
+    if (originalDoc && document._status === originalDoc._status) {
+      // Blocks equal to the stored ones are already normalized, so the stored document needs
+      // no clone. Otherwise it may only differ because it needs repair, so compare after repair.
+      const storedBlocks = () => normalize(structuredClone(originalDoc))[blocksField]
+      if (
+        (data[blocksField] !== undefined &&
+          equalIgnoringUndefined(normalized[blocksField], originalDoc[blocksField])) ||
+        equalIgnoringUndefined(document[blocksField], storedBlocks())
+      )
+        return normalized
+    }
     const versions = collection.versions
     const drafts = versions && typeof versions === 'object' && versions.drafts
     const validateDrafts = drafts && typeof drafts === 'object' && drafts.validate

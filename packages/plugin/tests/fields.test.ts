@@ -232,7 +232,9 @@ describe('non-Latin labels', () => {
       ],
     }
     fillQuestionNames(data)
-    const names = data.pages[0].questions.map((question) => (question as unknown as { name: string }).name)
+    const names = data.pages[0].questions.map(
+      (question) => (question as unknown as { name: string }).name,
+    )
     expect(names).toEqual(['question', ...labels.slice(1).map((_, i) => `question_${i + 2}`)])
     for (const name of names) expect(validateName(name, {})).toBe(true)
   })
@@ -240,7 +242,9 @@ describe('non-Latin labels', () => {
 
 describe('Unicode label comparison', () => {
   const options = (labels: string[]) => ({
-    data: { pages: [{ questions: [{ answer: [{ options: labels.map((label) => ({ label })) }] }] }] },
+    data: {
+      pages: [{ questions: [{ answer: [{ options: labels.map((label) => ({ label })) }] }] }],
+    },
     path: ['pages', '0', 'questions', '0', 'answer', '0', 'options', '1', 'label'],
   })
   it.each([

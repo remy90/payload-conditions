@@ -1,4 +1,5 @@
 export * from './types.js'
+export { labelKey } from './labelKey.js'
 export { checkQuestionnaire } from './checkQuestionnaire.js'
 export { answersFromRecord, answersToRecord, type AnswerRecord } from './records.js'
 export {
@@ -12,6 +13,7 @@ export {
   type OperatorLabels,
   type PageExplanation,
 } from './explain.js'
+import { hasValue } from './answerValues.js'
 import { indexFor, membership, pageMatches } from './conditions.js'
 import type { AnswerIssue, Answers, Questionnaire } from './types.js'
 
@@ -97,7 +99,7 @@ export function validatePageAnswers(
     const entry = index.questions.get(question.id)!
     if (entry.question !== question || entry.pagePosition !== position) continue
     const values = answers.get(question.id) ?? []
-    if (!page.skippable && question.required && !values.some((value) => value.trim().length > 0)) {
+    if (!page.skippable && question.required && !hasValue(values)) {
       issues.push({ questionId: question.id, issue: 'required' })
     }
     if (question.answer.type === 'yesNo' || question.answer.type === 'choice') {

@@ -293,13 +293,15 @@ test('a finished questionnaire stays finished when a swap adds a required page',
         skippable: false,
         match: 'all',
         conditionGroups: [],
-        questions: [{
-          id: 'new-question',
-          name: 'new_question',
-          label: 'A new required question',
-          required: true,
-          answer: { type: 'text', placeholder: '', maxLength: 2000 },
-        }],
+        questions: [
+          {
+            id: 'new-question',
+            name: 'new_question',
+            label: 'A new required question',
+            required: true,
+            answer: { type: 'text', placeholder: '', maxLength: 2000 },
+          },
+        ],
       },
     ],
   })

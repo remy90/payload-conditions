@@ -1,3 +1,4 @@
+import { labelKey } from '@remy90/payload-conditions-engine'
 import type { FieldHook, TextField } from 'payload'
 import {
   label,
@@ -18,9 +19,6 @@ const at = (data: unknown, path: (string | number)[]): unknown =>
       value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined,
     data,
   )
-
-/** Same comparison as the engine's duplicate label check. */
-export const labelKey = (value: string): string => value.normalize('NFC').trim().toLocaleLowerCase()
 
 const isRow = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
@@ -55,7 +53,7 @@ const countNames = (pages: unknown[]): Map<string, number> => {
 }
 
 // Payload runs this validator once per question. The counts live in the request, keyed by the
-// pages array, so a publish reads every question once instead of once per question.
+// pages array, so a publish counts the names once for the whole document.
 const requestNameCounts = (pages: unknown[], req: Context['req']): Map<string, number> => {
   if (!req?.context) return countNames(pages)
   let cache = req.context[nameCountsKey]
@@ -132,8 +130,7 @@ export const validateYesNoLabel =
     const valid = textValidator({ required: true, maxLength: 200 })(value, context)
     if (valid !== true) return valid
     const other = context.siblingData?.[key === 'yesLabel' ? 'noLabel' : 'yesLabel']
-    return typeof other === 'string' &&
-      labelKey(other) === labelKey(String(value))
+    return typeof other === 'string' && labelKey(other) === labelKey(String(value))
       ? translate(context, 'duplicateOptionLabel')
       : true
   }
