@@ -1,33 +1,70 @@
 # Payload conditions
 
-A workspace for authoring conditional questionnaires in Payload CMS and evaluating them in your frontend.
+Conditional questionnaires for Payload CMS. Editors build pages that show or hide based on earlier answers. Your frontend runs the same rules with a small, dependency-free engine.
+
+## Features
+
+- Pages show only when their conditions match earlier answers. Answers on hidden pages clear themselves.
+- Yes / No, multiple choice and free text answers. Conditions use `equals`, `not_equals`, `in`, `not_in`, `is_answered` and `is_empty`.
+- Publishing checks the definition and blocks contradictions and pages that can never show. The errors appear inline next to the field.
+- Opt-in localization. Labels, option text and placeholders translate per locale. Ids and conditions stay shared, so one logic graph serves every locale.
+- A headless React hook, `useQuestionnaire`, and plain functions for logic explanations and answer serialization.
+- Admin UI in English, German, Spanish, French, Dutch, Portuguese and Japanese.
+- `collectionOverrides` changes the slug, access, extra fields and hooks without rebuilding the collection.
 
 ## Packages
 
-- [Plugin](packages/plugin/README.md): Payload CMS editor, collection, configuration and stored schema.
-- [Engine](packages/engine/README.md): framework-free evaluation, answer validation and navigation, with a Payload document adapter.
+- [Plugin](packages/plugin/README.md): the Payload editor, collection, validation and stored schema.
+- [Engine](packages/engine/README.md): framework-free evaluation, answer validation, navigation and the React hook, with a Payload document adapter.
 
-## Releasing
-
-Publish the engine first, then the plugin. Always use `pnpm publish` or `pnpm -r publish`: pnpm rewrites the plugin's `workspace:^` engine dependency to `^0.3.0` in the published package.
-
-From the workspace root, run:
+## Quick start
 
 ```sh
-pnpm release
+pnpm add @remy90/payload-conditions-plugin @remy90/payload-conditions-engine
 ```
 
-The release script runs `pnpm build && pnpm test && pnpm -r publish --access public`. pnpm's topological order publishes the engine before the plugin.
+```ts
+// payload.config.ts
+import { questionnairePlugin } from '@remy90/payload-conditions-plugin'
+
+export default buildConfig({
+  // ...
+  plugins: [questionnairePlugin()],
+})
+```
+
+Then generate the import map and read a document in your frontend:
+
+```tsx
+'use client'
+import { useMemo } from 'react'
+import { fromPayloadQuestionnaire } from '@remy90/payload-conditions-engine/payload'
+import { useQuestionnaire } from '@remy90/payload-conditions-engine/react'
+
+export function Questionnaire({ doc }) {
+  const questionnaire = useMemo(() => fromPayloadQuestionnaire(doc), [doc])
+  const { currentPage, answers, setAnswer, next, back, canContinue } = useQuestionnaire(questionnaire)
+  // Render currentPage?.questions and call setAnswer(question.id, [value]).
+}
+```
+
+The plugin README covers configuration, localization and the stored schema. The engine README covers every function.
+
+## Demo
+
+The private `dev/` workspace is a Payload 3.94 and Next 16 app with a seeded trip planner, a localized feedback questionnaire, an Embla frontend with a Live Logic panel, and a static showcase export you can host without an admin or database. See [dev/README.md](dev/README.md).
 
 ## Development
 
-Use Node 26.13.1 and the pnpm version pinned in `package.json`. Tools such as mise and fnm pick up Node from `.node-version`. From the workspace root:
+Use Node 26.13.1 and pnpm 10.34.9.
 
 ```sh
 pnpm install
-pnpm build
-pnpm typecheck
-pnpm test
+pnpm build && pnpm typecheck && pnpm test
 ```
 
-Build, typecheck and test run across both packages.
+Those commands cover `packages/*`. The demo has its own scripts: `pnpm --filter dev typecheck`, `test` and `build`.
+
+## License
+
+MIT
