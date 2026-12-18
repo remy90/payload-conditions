@@ -58,6 +58,10 @@ export function membership() {
 }
 export type Contains = ReturnType<typeof membership>
 
+export function hasValue(values: readonly string[] | undefined): boolean {
+  return values?.some((value) => value.trim().length > 0) ?? false
+}
+
 export function conditionMatches(
   condition: Condition,
   pagePosition: number,
@@ -68,8 +72,11 @@ export function conditionMatches(
   const entry = index.questions.get(condition.questionId)
   if (!entry || entry.pagePosition >= pagePosition) return false
   if (!entry.allowedOperators.includes(condition.operator)) return false
-  if (!condition.questionId || !condition.answerId) return false
+  if (!condition.questionId) return false
   const values = answers.get(condition.questionId)
+  if (condition.operator === 'is_answered') return hasValue(values)
+  if (condition.operator === 'is_empty') return !hasValue(values)
+  if (!condition.answerId) return false
   if (!values?.length) return false
   switch (condition.operator) {
     case 'equals':

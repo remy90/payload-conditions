@@ -1,4 +1,5 @@
 import {
+  isUnaryOperator,
   operators,
   type Answer,
   type Condition,
@@ -32,6 +33,7 @@ export type StoredText = {
   blockType?: 'text' | null
   placeholder?: string | null
   maxLength?: number | null
+  multiline?: boolean | null
 }
 // Payload generates interfaces for custom blocks. An any-valued index also
 // accepts those interfaces, which have no index signature of their own.
@@ -106,6 +108,7 @@ function convertAnswer(block: StoredAnswer): Answer | undefined {
         type: 'text',
         ...(source.placeholder == null ? {} : { placeholder: source.placeholder }),
         maxLength: source.maxLength ?? 2000,
+        ...(source.multiline == null ? {} : { multiline: source.multiline }),
       }
     }
     default:
@@ -137,6 +140,9 @@ function convertCondition(row: StoredCondition): Condition | undefined {
   const answerId = id(row.answerId)
   const operator = operators.find((operator) => operator === row.operator)
   // Empty references fail for every operator, preserving incomplete id-bearing rows.
+  if (questionId !== undefined && operator !== undefined && isUnaryOperator(operator)) {
+    return { id: conditionId, questionId, operator }
+  }
   if (questionId === undefined || answerId === undefined || operator === undefined) {
     return { id: conditionId, questionId: '', operator: 'equals', answerId: '' }
   }
