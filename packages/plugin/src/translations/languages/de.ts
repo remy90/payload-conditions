@@ -34,6 +34,7 @@ export const de = {
     placeholder: 'Platzhalter',
     placeholderDescription: 'Wird im leeren Antwortfeld angezeigt',
     maxLength: 'Maximale Länge',
+    multiline: 'Mehrzeilig',
     pageMatch: 'Diese Seite anzeigen, wenn…',
     groupMatch: 'Diese Gruppe trifft zu, wenn…',
     allGroups: 'Alle Gruppen zutreffen',

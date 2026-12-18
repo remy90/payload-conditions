@@ -34,6 +34,7 @@ export const fr = {
     placeholder: 'Texte indicatif',
     placeholderDescription: 'Affiché dans le champ de réponse vide',
     maxLength: 'Longueur maximale',
+    multiline: 'Plusieurs lignes',
     pageMatch: 'Afficher cette page lorsque…',
     groupMatch: 'Ce groupe correspond lorsque…',
     allGroups: 'Tous les groupes correspondent',

@@ -34,6 +34,7 @@ export const pt = {
     placeholder: 'Texto de exemplo',
     placeholderDescription: 'Mostrado na caixa de resposta vazia',
     maxLength: 'Comprimento máximo',
+    multiline: 'Várias linhas',
     pageMatch: 'Mostrar esta página quando…',
     groupMatch: 'Este grupo corresponde quando…',
     allGroups: 'Todos os grupos correspondem',

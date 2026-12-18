@@ -32,6 +32,7 @@ export const ja = {
     placeholder: 'プレースホルダー',
     placeholderDescription: '空の回答欄に表示されます',
     maxLength: '最大文字数',
+    multiline: '複数行',
     pageMatch: '次の場合にこのページを表示…',
     groupMatch: '次の場合にこのグループに一致…',
     allGroups: 'すべてのグループに一致',

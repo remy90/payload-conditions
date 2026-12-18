@@ -13,6 +13,7 @@ export const textAnswerBlock: Block = {
       ...textField('placeholder', 'placeholder', 200),
       admin: { description: label('placeholderDescription') },
     },
+    { name: 'multiline', type: 'checkbox', label: label('multiline'), defaultValue: false },
     {
       name: 'maxLength',
       label: label('maxLength'),
