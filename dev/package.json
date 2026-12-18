@@ -6,6 +6,8 @@
     "dev": "DEMO_LOCALHOST=1 next dev --hostname 127.0.0.1",
     "build": "DEMO_LOCALHOST=1 next build --webpack",
     "start": "DEMO_LOCALHOST=1 next start --hostname 127.0.0.1",
+    "showcase:build": "next build showcase --webpack",
+    "showcase:dev": "next dev showcase --hostname 127.0.0.1",
     "seed": "DEMO_LOCALHOST=1 payload run src/seed.ts",
     "payload": "DEMO_LOCALHOST=1 payload",
     "typecheck": "tsc --noEmit",
