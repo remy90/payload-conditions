@@ -76,6 +76,7 @@ const readAnswer = (
       options,
     }
   }
+  if (type === 'text') return { answer: { type, maxLength: 0 }, options: [] }
   return undefined
 }
 
@@ -158,9 +159,6 @@ export const questionChoices = (fields: FormState, path: string): QuestionChoice
   }
   return choices
 }
-
-export const questionOptions = (fields: FormState, path: string): OptionObject[] =>
-  questionChoices(fields, path).options
 
 export const selectedQuestion = (
   fields: FormState,

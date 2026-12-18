@@ -178,3 +178,39 @@ describe('answer select with a unary operator', () => {
     expect(count(answerPath)).toBeGreaterThan(0)
   })
 })
+
+describe('text source questions', () => {
+  const withText = () => {
+    store.fields = {
+      ...initial(),
+      'pages.0.questions': { rows: [{ id: 'q1' }, { id: 'q2' }], value: 2 },
+      'pages.0.questions.1.id': { value: 'q2' },
+      'pages.0.questions.1.label': { value: 'Your name' },
+      'pages.0.questions.1.answer': { rows: [{ id: 'c', blockType: 'text' }], value: 1 },
+      [questionPath]: { value: 'q2' },
+      [operatorPath]: { value: 'is_answered' },
+      [answerPath]: { value: null },
+    }
+  }
+
+  it('lists the text question and offers only is answered and is empty', () => {
+    withText()
+    mountAll()
+    expect(shown.get(questionPath)).toEqual([
+      { value: 'q1', label: 'Pick one' },
+      { value: 'q2', label: 'Your name' },
+    ])
+    expect((shown.get(operatorPath) as { value: string }[]).map((o) => o.value)).toEqual([
+      'is_answered',
+      'is_empty',
+    ])
+    expect(count(answerPath)).toBe(0)
+  })
+
+  it('updates the question select when the text label changes', () => {
+    withText()
+    mountAll()
+    setFields(with_('pages.0.questions.1.label', 'Full name'))
+    expect(shown.get(questionPath)).toContainEqual({ value: 'q2', label: 'Full name' })
+  })
+})

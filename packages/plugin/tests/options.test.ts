@@ -77,9 +77,9 @@ describe('answer options', () => {
         expect(buildAnswerOptions(fields, `${path}.answerId`)).toEqual(
           blockType === 'text' ? [] : [{ label: 'First answer', value: 'first-answer' }],
         )
-        expect(buildQuestionOptions(fields, `${path}.questionId`)).toEqual(
-          blockType === 'text' ? [] : [{ label: 'First question', value: 'question-id' }],
-        )
+        expect(buildQuestionOptions(fields, `${path}.questionId`)).toEqual([
+          { label: 'First question', value: 'question-id' },
+        ])
       }
     },
   )
@@ -374,9 +374,10 @@ describe('question options', () => {
       buildQuestionOptions(fields, 'pages.1.conditionGroups.0.conditions.0.questionId'),
     ).toEqual([
       { label: 'First question', value: 'first' },
+      { label: 'Question 2', value: 'text' },
       { label: 'Pick one', value: 'multiple' },
     ])
-    for (const id of ['current', 'later', 'text']) {
+    for (const id of ['current', 'later']) {
       const selected = {
         ...fields,
         'pages.1.conditionGroups.0.conditions.0.questionId': { value: id },
@@ -384,6 +385,17 @@ describe('question options', () => {
       expect(buildAnswerOptions(selected, answerPath)).toEqual([])
       expect(buildOperatorOptions(selected, answerPath)).toEqual([])
     }
+  })
+})
+
+describe('text source questions', () => {
+  it('allows only the unary operators and no answers', () => {
+    const fields = answerState({ blockType: 'text', placeholder: 'Type' })
+    expect(buildOperatorOptions(fields, answerPath)).toEqual([
+      { label: 'is answered', value: 'is_answered' },
+      { label: 'is empty', value: 'is_empty' },
+    ])
+    expect(buildAnswerOptions(fields, answerPath)).toEqual([])
   })
 })
 
