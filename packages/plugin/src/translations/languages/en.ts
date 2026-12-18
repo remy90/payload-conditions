@@ -48,6 +48,8 @@ export const en = {
     not_equals: 'is not',
     in: 'includes',
     not_in: 'excludes',
+    is_answered: 'is answered',
+    is_empty: 'is empty',
     selectQuestion: 'Select a question',
     selectAnswer: 'Select an answer',
     selectOperator: 'Select an operator',

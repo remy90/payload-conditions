@@ -296,6 +296,8 @@ describe('shared form index', () => {
     expect(buildOperatorOptions(fields, answerPath)).toEqual([
       { label: 'is', value: 'equals' },
       { label: 'is not', value: 'not_equals' },
+      { label: 'is answered', value: 'is_answered' },
+      { label: 'is empty', value: 'is_empty' },
     ])
     const toggled: FormState = {
       ...fields,
@@ -304,6 +306,8 @@ describe('shared form index', () => {
     expect(buildOperatorOptions(toggled, answerPath)).toEqual([
       { label: 'includes', value: 'in' },
       { label: 'excludes', value: 'not_in' },
+      { label: 'is answered', value: 'is_answered' },
+      { label: 'is empty', value: 'is_empty' },
     ])
     expect(toggled['pages.1.conditionGroups.0.conditions.0.operator'].value).toBe('not_equals')
   })
