@@ -1,6 +1,6 @@
 # Payload questionnaire plugin
 
-Conditional questionnaires for Payload CMS. Editors build pages that show or hide based on earlier answers, and publishing blocks logic that cannot work. Version 0.4.0 uses the matching conditions engine.
+Conditional questionnaires for Payload CMS. Editors build pages that show or hide based on earlier answers, and publishing blocks logic that cannot work. It uses the matching conditions engine.
 
 - Yes / No, multiple choice and Free text answers, with `is`, `is not`, `includes`, `excludes`, `is answered` and `is empty` conditions.
 - Inline publish errors for contradictions and pages that can never show. Draft saves always succeed.
@@ -11,15 +11,15 @@ Conditional questionnaires for Payload CMS. Editors build pages that show or hid
 
 ## Install
 
+Run this in the project that holds your Payload config:
+
 ```sh
-pnpm add @remy90/payload-conditions-plugin@^0.4.0 @remy90/payload-conditions-engine@^0.4.0
+npm install @remy90/payload-conditions-plugin
 ```
 
-Use Payload and `@payloadcms/ui` `^3.94.0` with React 19 and matching `react-dom`. Payload 3.94 supports React `~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1`. Next 15.4 requires `>=15.4.11 <15.5.0`; Next 16 requires `>=16.4.5 <17.0.0`. Supported Node versions are `^22.23.5 || ^24.22.3 || >=26.13.1`.
+The plugin brings the engine along as a dependency. Your frontend installs `@remy90/payload-conditions-engine` itself, in whichever project renders questionnaires.
 
-### Why `^3.94.0`
-
-The plugin is built with `definePlugin`, which first shipped in `payload@3.83.0`. It is missing in 3.81 and 3.82, so 3.83 is a hard lower bound. Releases 3.83 to 3.93 are untested. The test suite, including the SQLite localization and draft and publish tests, runs only against 3.94.0, so the peer range is `^3.94.0`, the only version the tests cover. If you run an older 3.83+ release and it works, tell us in an issue.
+Use Payload and `@payloadcms/ui` `^3.90.0` with React 19. The plugin sets no Node or framework range of its own, so Payload's requirements apply. The test suite passes on Payload 3.90, 3.91, 3.93, 3.94 and 3.97. On 3.89 and earlier, Payload skips some block shape errors the plugin relies on.
 
 ## Configure
 
@@ -43,8 +43,8 @@ The plugin registers the `questionnaires` collection with drafts enabled. It use
 Generate the admin import map and document types after configuration:
 
 ```sh
-pnpm payload generate:importmap
-pnpm payload generate:types
+npx payload generate:importmap
+npx payload generate:types
 ```
 
 Keep `admin.importMap.baseDir` and your import-map location configured for your app. Restart after generating the map.
@@ -224,13 +224,3 @@ The engine exports `operatorsFor`, `checkQuestionnaire`, `validatePageAnswers`, 
 The server entry exports `questionnairePlugin`, type `QuestionnairePluginOptions`, collection `Questionnaires`, block `QuestionnairePage`, factories `createQuestionnairesCollection` and `createQuestionnairePage`, hook factory `questionnaireBeforeChange`, and the engine's `Stored*` types.
 
 `@remy90/payload-conditions-plugin/client` exports `QuestionCondition`, `OperatorCondition`, `AnswerCondition`, `QuestionnairePageRowLabel` and `QuestionRowLabel`. The block registers these components through Payload's import map.
-
-## Upgrading to 0.4
-
-There is no data migration for existing databases. The new `multiline` column and nullable `answerId` are additive. Regenerate the import map and types after upgrading. If you switch on `localized: true`, the database schema changes, so plan a migration. Code that switches over `Operator` needs cases for `is_answered` and `is_empty`.
-
-## Upgrading to 0.3
-
-Use `questionnairePlugin` in place of `payloadConditions`. The collection is `questionnaires`, the page block is `page`, and questions live in `questions`. Answer blocks are `yesNo`, `choice` and `text`. Questions use `name`, `label` and `required`; choices use `hasMany` and `options`. Operators are `equals`, `not_equals`, `in`, `not_in`.
-
-Compose collections with `QuestionnairePage` and `questionnaireBeforeChange()`. The old `normalizeBooleanIdsHook` is removed. Stored answer types are `StoredYesNo`, `StoredChoice` and `StoredText`. Import types from the package root or the engine's `/payload` entry. There is no data migration. The briefly published 1.0.0 plugin release was withdrawn.

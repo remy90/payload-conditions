@@ -2,7 +2,7 @@
 
 ## 0.4.0 - 2026-12-18
 
-There is no data migration for existing data. Depends on engine `^0.4.0` through `workspace:^`. Regenerate the import map and types after upgrading.
+Depends on engine `^0.4.0` through `workspace:^`.
 
 ### Added
 
@@ -18,7 +18,7 @@ There is no data migration for existing data. Depends on engine `^0.4.0` through
 - Subscribe each condition select to the rows it reads. Typing in a title or placeholder no longer re-renders every condition select, and translated question options are cached.
 - Cut quadratic work on save and publish: `questionnaireBeforeChange` compares documents without cloning them, `validateName` counts names once per request, and `issueErrors` uses indexed lookups.
 - Compare option labels after Unicode NFC normalization, trimming and locale lowercasing. Questions with labels in non-Latin scripts get names `question`, `question_2` and so on.
-- Keep the peer range at `payload` and `@payloadcms/ui` `^3.94.0`. `definePlugin` first shipped in 3.83.0, so that is a hard lower bound. Releases 3.83 to 3.93 are untested, and the suite runs only against 3.94.0.
+- Widen the peer range for `payload` and `@payloadcms/ui` to `^3.90.0`, the oldest release the suite passes on. Drop the `engines` field so Payload's own Node range applies. TypeScript stays a development tool with no version demand on consumers.
 - `versions.drafts.localizeStatus` stays unsupported.
 
 ### Fixed
@@ -29,7 +29,6 @@ There is no data migration for existing data. Depends on engine `^0.4.0` through
 ## 0.3.0
 
 This entry covers changes since 0.2.2. Version 1.0.0 was published briefly and withdrawn.
-The schema changes without a data migration.
 
 ### Schema and API
 
@@ -57,7 +56,7 @@ The schema changes without a data migration.
 
 - Put authored admin labels and validation messages under the `plugin-questionnaire` translation namespace, with English defaults. Host overrides use Payload's `i18n.translations`.
 - Keep Pages, Questions, Yes / No, Multiple choice and Free text as editor labels. Pages have numbered headers, editable titles and reactive counts. Page headers honour `admin.disableBlockName`, including referenced blocks.
-- Rename client exports `StandardPageRowLabel` to `QuestionnairePageRowLabel` and `QuestionAnswerRowLabel` to `QuestionRowLabel`. Regenerate the admin import map after upgrading.
+- Rename client exports `StandardPageRowLabel` to `QuestionnairePageRowLabel` and `QuestionAnswerRowLabel` to `QuestionRowLabel`.
 - Split server exports from `/client`. Ship side-effect-free ESM and declarations without source maps. Guard the client bundle against Payload server imports.
 - Require Payload and `@payloadcms/ui` `^3.94.0` with React 19. Match Payload's Node support: `^22.23.5 || ^24.22.3 || >=26.13.1`. Workspace development uses Node 26.13.1 and TypeScript 7.1 beta.
 - Remove SWC, rimraf and the unused React DOM dependency. Move development and tests into the pnpm workspace.

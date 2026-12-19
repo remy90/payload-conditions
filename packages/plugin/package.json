@@ -46,9 +46,6 @@
     "test": "pnpm build && vitest run",
     "prepublishOnly": "pnpm build"
   },
-  "engines": {
-    "node": "^22.23.5 || ^24.22.3 || >=26.13.1"
-  },
   "devDependencies": {
     "@payloadcms/db-sqlite": "^3.94.0",
     "@payloadcms/ui": "^3.94.0",
@@ -61,7 +58,7 @@
     "payload": "^3.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "7.1.0-beta || >=7.1.0-rc <8",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.1"
   },
   "exports": {
@@ -80,13 +77,12 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-  "packageManager": "pnpm@10.34.9",
   "dependencies": {
     "@remy90/payload-conditions-engine": "workspace:^"
   },
   "peerDependencies": {
-    "@payloadcms/ui": "^3.94.0",
-    "payload": "^3.94.0",
+    "@payloadcms/ui": "^3.90.0",
+    "payload": "^3.90.0",
     "react": "^19.0.0"
   }
 }

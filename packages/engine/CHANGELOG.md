@@ -2,8 +2,6 @@
 
 ## 0.4.0 - 2026-12-18
 
-There is no data migration.
-
 ### Added
 
 - Add `/react` with `useQuestionnaire(questionnaire)`: answers, visible pages, current page, page issues, navigation, restart and Live Preview answer pruning. `react` is an optional peer (`>=18.0.0`). The root and `/payload` entries never import it, and a test checks the built output.
@@ -37,5 +35,5 @@ Version 1.0.0 was published briefly and withdrawn. That npm release is deprecate
 - Keep evaluation tolerant of repeated ids by using the first occurrence. Cache indexes per immutable questionnaire identity.
 - Remove the Node engine restriction. The ES2022 build runs on modern runtimes, including Bun and Deno, with zero runtime dependencies.
 - Mark the package as side-effect-free for bundlers and exclude source and declaration maps from releases.
-- Build and typecheck with TypeScript 7.1 beta using `7.1.0-beta || >=7.1.0-rc <8`. Widen the range to `^7.1.0` once 7.1 is stable. TypeScript is a development dependency only; consumers keep their own compiler version.
+- Build and typecheck with TypeScript 7.1.
 - Update the test runner to Vitest 5.

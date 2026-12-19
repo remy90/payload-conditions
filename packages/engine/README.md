@@ -1,6 +1,6 @@
 # Payload conditions engine
 
-Conditional questionnaires without a framework. The engine decides which pages a respondent sees, validates answers, explains why a page shows or hides, and serializes answers by question name. Version 0.4.0 ships ESM. The root and `/payload` entries have no runtime dependencies and never import React. React is an optional peer, needed only for `/react`.
+Conditional questionnaires without a framework. The engine decides which pages a respondent sees, validates answers, explains why a page shows or hides, and serializes answers by question name. It ships ESM for any ES2022 runtime. The root and `/payload` entries have no runtime dependencies and never import React. React is an optional peer, needed only for `/react`.
 
 - Evaluate page conditions with `equals`, `not_equals`, `in`, `not_in`, `is_answered` and `is_empty`.
 - Check a definition before publishing: contradictions, unreachable pages, bad references.
@@ -10,11 +10,13 @@ Conditional questionnaires without a framework. The engine decides which pages a
 
 ## Install
 
+Run this in the app that shows questionnaires to respondents:
+
 ```sh
-pnpm add @remy90/payload-conditions-engine@^0.4.0
+npm install @remy90/payload-conditions-engine
 ```
 
-Use the matching `@remy90/payload-conditions-plugin@^0.4.0` to author questionnaires in Payload:
+Authors use `@remy90/payload-conditions-plugin`, installed in the Payload project:
 
 ```ts
 import { questionnairePlugin } from '@remy90/payload-conditions-plugin'
@@ -118,7 +120,7 @@ const restored = answersFromRecord(questionnaire, record)
 
 ## React
 
-`@remy90/payload-conditions-engine/react` exports `useQuestionnaire(questionnaire)`. Install `react` 18 or later. The hook is client-only.
+`@remy90/payload-conditions-engine/react` exports `useQuestionnaire(questionnaire)`. Install `react` 18 or later. The hook is client-only and works with any React setup, with or without Next.js.
 
 ```tsx
 'use client'
@@ -159,11 +161,3 @@ The `/payload` entry exports `fromPayloadQuestionnaire`, `firstUsableAnswerIndex
 The `unreachablePage` check searches for answers that make each page visible. A condition matches only while its source page is visible, so a page inherits the conditions of every page it reads from. The search combines constraints across groups and knows when the conditions rule out every option of a question. `contradiction` still marks opposing conditions inside one `all` group. A condition with a reference error is reported on its own and leaves reachability open. The search stops after a fixed number of steps, and a page that runs out is left unflagged; in testing this took ten `any` groups of nine conditions each, all competing for the same questions.
 
 Names match `^[a-z][a-z0-9_]*$` and must be unique across the questionnaire. Option labels must be unique within a question, compared after Unicode NFC normalization, trimming and locale lowercasing. Yes and No labels must differ. The plugin also enforces field limits: title 200, question label 500, option labels 200, placeholder 200, name 64 and page title 120 characters. Free text `maxLength` must be an integer from 1 to 10000. Collections require pages and questions; groups require conditions, and choices require at least two options. See the plugin README for Payload's draft and publish gates.
-
-## Upgrading to 0.4
-
-There is no data migration. The new operators, `multiline` and the helpers are additive. `Operator` now includes `is_answered` and `is_empty`, so exhaustive `switch` statements over operators need two more cases. `Condition.answerId` is optional in the domain type. `TextAnswer` gains `multiline?: boolean`. The new `react` peer is optional.
-
-## Upgrading to 0.3
-
-Use collection `questionnaires`, block `page`, array `questions` and answer blocks `yesNo`, `choice`, `text`. Operators are `equals`, `not_equals`, `in`, `not_in`. Replace old `question`/`optional` fields with `label`/`required`, add question names, and replace `allowMultipleSelection` with `hasMany`. There is no data migration. The briefly published 1.0.0 engine release is deprecated; use 0.3.0.

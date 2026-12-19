@@ -28,11 +28,60 @@ Conditional questionnaires for Payload CMS. Editors build pages that show or hid
 - [Plugin](packages/plugin/README.md): the Payload editor, collection, validation and stored schema.
 - [Engine](packages/engine/README.md): framework-free evaluation, answer validation, navigation and the React hook, with a Payload document adapter.
 
+## For AI coding agents
+
+<details>
+<summary>Show the agent instructions</summary>
+
+Copy the block below with its copy button and paste it into your project's `AGENTS.md`, or straight into your agent's prompt.
+
+```md
+## Conditional questionnaires (@remy90/payload-conditions)
+
+There are two packages. Do not mix them up.
+
+- `@remy90/payload-conditions-plugin` goes in the Payload app. Add `questionnairePlugin()` to `plugins` in `payload.config.ts`.
+- `@remy90/payload-conditions-engine` goes in the frontend. It turns a questionnaire document into pages and answers.
+
+Setup steps, in order:
+
+1. In the Payload app, run `npm install @remy90/payload-conditions-plugin`.
+2. Add `plugins: [questionnairePlugin()]` to `buildConfig`, importing it from `@remy90/payload-conditions-plugin`.
+3. Run `npx payload generate:importmap` and `npx payload generate:types`, then restart the dev server.
+4. In the frontend app, run `npm install @remy90/payload-conditions-engine`.
+5. Fetch a document from the `questionnaires` collection.
+6. Convert it with `fromPayloadQuestionnaire(doc)` from `@remy90/payload-conditions-engine/payload`.
+7. In React, pass the result to `useQuestionnaire` from `@remy90/payload-conditions-engine/react`. Wrap the conversion in `useMemo` keyed on `doc`. The component needs `'use client'`.
+8. Render `currentPage.questions`. Call `setAnswer(question.id, [value])` on change, `next()` and `back()` for navigation, and stop when `finished` is true.
+9. Save answers with `answersToRecord(questionnaire, answers)` from `@remy90/payload-conditions-engine`.
+
+Rules:
+
+- Answers are always arrays of strings, even for one value.
+- Free text answers are one string inside an array.
+- Conditions point at question `id`s. Use `question.name` only as a key for saved data.
+- Never import `/react` from server code. The root and `/payload` entries are safe anywhere.
+- When a publish fails, read the inline field errors in the Payload admin. They name the broken page or condition.
+- After changing plugin options, run step 3 again.
+```
+
+</details>
+
 ## Quick start
 
+The two packages usually live in different `package.json` files. Install the plugin where your Payload config lives:
+
 ```sh
-pnpm add @remy90/payload-conditions-plugin @remy90/payload-conditions-engine
+npm install @remy90/payload-conditions-plugin
 ```
+
+Install the engine in the app that shows questionnaires to respondents:
+
+```sh
+npm install @remy90/payload-conditions-engine
+```
+
+If Payload and your frontend share one Next.js app, install both there. The plugin already depends on the engine, so a separate engine install there only pins the version your frontend code imports.
 
 ```ts
 // payload.config.ts
@@ -62,13 +111,23 @@ export function Questionnaire({ doc }) {
 
 The plugin README covers configuration, localization and the stored schema. The engine README covers every function.
 
+## Compatibility
+
+| Package                    | Needs                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| Plugin                     | Payload and `@payloadcms/ui` `^3.90.0`, React 19. Node follows Payload's own `engines` field. |
+| Engine root and `/payload` | Any ES2022 runtime: Node, Bun, etc                                                            |
+| Engine `/react`            | React 18 or 19.                                                                               |
+
+Payload 4 is in beta. The engine needs no changes for it. The plugin needs a small port for the new `definePlugin` options shape and admin field types, which will ship as a new major once v4 is stable.
+
 ## Demo
 
 The `dev/` workspace is an example trip planner with a localized feedback questionnaire. See [dev/README.md](dev/README.md).
 
 ## Development
 
-Use Node 26.13.1 and pnpm 10.34.9.
+Contributors use Node 26.13 and pnpm 10.34.
 
 ```sh
 pnpm install
