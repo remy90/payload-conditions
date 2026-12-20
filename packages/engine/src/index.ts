@@ -14,9 +14,10 @@ export {
   type OperatorLabels,
   type PageExplanation,
 } from './explain.js'
-import { hasValue } from './answerValues.js'
+import { hasValue, optionsOf } from './answerValues.js'
+import { buildFormulas, solve, sourcesOf, type Store } from './reachability.js'
 import { indexFor, membership, pageMatches } from './conditions.js'
-import type { AnswerIssue, Answers, Questionnaire } from './types.js'
+import type { AnswerIssue, Answers, Question, Questionnaire } from './types.js'
 
 export function resolveVisibility(
   questionnaire: Questionnaire,
@@ -153,4 +154,64 @@ export function evaluatePage(
     position !== undefined &&
     pageMatches(questionnaire.pages[position], position, index, answers, membership())
   )
+}
+
+const sampleText = (maxLength: number) => 'Sample'.slice(0, Math.max(1, maxLength))
+
+/** An answer that gives the question a value, whatever its type. */
+function anyAnswer(question: Question): string[] {
+  const answer = question.answer
+  if (answer.type === 'text') return [sampleText(answer.maxLength)]
+  return [optionsOf(answer)[0]?.id].filter((id): id is string => id !== undefined)
+}
+
+function answersFromStore(questionnaire: Questionnaire, store: Store): Map<string, string[]> {
+  const sources = sourcesOf(questionnaire)
+  const answers = new Map<string, string[]>()
+  for (const [questionId, state] of store.states) {
+    const question = sources.get(questionId)?.question
+    if (!question || state.empty.size) continue
+    if (state.positive.size) answers.set(questionId, [...state.positive.keys()])
+    else if (state.negative.size) {
+      const open = optionsOf(question.answer).find((option) => !state.negative.has(option.id))
+      if (open) answers.set(questionId, [open.id])
+    } else if (state.answered.size) answers.set(questionId, anyAnswer(question))
+  }
+  return answers
+}
+
+/**
+ * Finds answers that make a page visible, or undefined when none exist. The answers cover
+ * only what the page's own conditions need, so `resolveVisibility(questionnaire, answers)`
+ * shows the page. They do not promise that validation passes. With
+ * `fillRequired` every required question on a visible, non-skippable page before the target
+ * also gets an answer. A required question that the target needs empty stays unanswered.
+ * If filling would hide the target, the answers without the fill are returned.
+ * Returns undefined when the page is missing, unreachable, or the search hits its step limit.
+ */
+export function findPathToPage(
+  questionnaire: Questionnaire,
+  pageId: string,
+  options: { fillRequired?: boolean } = {},
+): Answers | undefined {
+  const target = questionnaire.pages.findIndex((page) => page.id === pageId)
+  if (target < 0) return undefined
+  const formulas = buildFormulas(questionnaire, sourcesOf(questionnaire), [])
+  const { failuresByPage, solution } = solve(formulas, target)
+  if (failuresByPage.has(target) || !solution) return undefined
+  const base = answersFromStore(questionnaire, solution)
+  if (!resolveVisibility(questionnaire, base).visiblePageIds.has(pageId)) return undefined
+  if (!options.fillRequired) return base
+  const filled = new Map(base)
+  for (const page of questionnaire.pages.slice(0, target)) {
+    if (page.skippable) continue
+    if (!resolveVisibility(questionnaire, filled).visiblePageIds.has(page.id)) continue
+    for (const question of page.questions) {
+      if (!question.required || filled.has(question.id)) continue
+      if (solution.states.get(question.id)?.empty.size) continue
+      const values = anyAnswer(question)
+      if (values.length) filled.set(question.id, values)
+    }
+  }
+  return resolveVisibility(questionnaire, filled).visiblePageIds.has(pageId) ? filled : base
 }

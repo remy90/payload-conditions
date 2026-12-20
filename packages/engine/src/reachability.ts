@@ -1,3 +1,4 @@
+import { optionsOf } from './answerValues.js'
 import {
   isUnaryOperator,
   operatorsFor,
@@ -86,7 +87,7 @@ export type Failure =
   | { kind: 'conflict'; questionId: string; pages: number[] }
 /** Each constraint remembers the page that added it. */
 type Constraint<Key> = Map<Key, number>
-type Store = {
+export type Store = {
   pages: Set<number>
   states: Map<
     string,
@@ -194,6 +195,17 @@ const totalLimit = 5_000_000
  * failures recorded while its branches were tried, in the order they happened.
  */
 export function unreachablePages(formulas: (Formula | undefined)[]): Map<number, Failure[]> {
+  return solve(formulas).failuresByPage
+}
+
+/**
+ * Runs the same pass as `unreachablePages`. With a target position it stops after that page
+ * and also returns the answers' constraints that make the target visible, when it can.
+ */
+export function solve(
+  formulas: (Formula | undefined)[],
+  target?: number,
+): { failuresByPage: Map<number, Failure[]>; solution?: Store } {
   const unreachable = new Set<number>()
   const failuresByPage = new Map<number, Failure[]>()
   let steps = 0
@@ -250,17 +262,31 @@ export function unreachablePages(formulas: (Formula | undefined)[]): Map<number,
   // Most pages agree with the answers that reach the pages before them, so try those
   // first. A page that conflicts with them gets its own search from a clean slate.
   const shared = newStore()
-  formulas.forEach((formula, position) => {
-    if (!formula || search(position, shared)) return
+  let solution: Store | undefined
+  for (const [position, formula] of formulas.entries()) {
+    if (target !== undefined && position > target) break
+    if (!formula) {
+      if (position === target) solution = newStore()
+      continue
+    }
+    if (search(position, shared)) {
+      if (position === target) {
+        const fresh = newStore()
+        if (search(position, fresh)) solution = fresh
+      }
+      continue
+    }
     // This search already runs for every page that reaches it. It also keeps the reasons
     // its branches failed, so a page that turns out unreachable can be explained.
     const failures: Failure[] = []
-    if (search(position, newStore(failures)) === false) {
+    const own = newStore(failures)
+    const found = search(position, own)
+    if (found === false) {
       unreachable.add(position)
       failuresByPage.set(position, failures)
-    }
-  })
-  return failuresByPage
+    } else if (found && position === target) solution = own
+  }
+  return { failuresByPage, ...(solution ? { solution } : {}) }
 }
 
 /**
@@ -374,4 +400,18 @@ export function buildFormulas(
     formulas.push(groups.length ? { all: page.match === 'all', children: groups } : undefined)
   }
   return formulas
+}
+
+/** The first page that owns a question with this ID wins, as in `checkQuestionnaire`. */
+export function sourcesOf(questionnaire: Questionnaire): Map<string, SourceQuestion> {
+  const sources = new Map<string, SourceQuestion>()
+  for (const [pagePosition, page] of questionnaire.pages.entries())
+    for (const question of page.questions)
+      if (!sources.has(question.id))
+        sources.set(question.id, {
+          question,
+          pagePosition,
+          optionIds: new Set(optionsOf(question.answer).map((option) => option.id)),
+        })
+  return sources
 }
