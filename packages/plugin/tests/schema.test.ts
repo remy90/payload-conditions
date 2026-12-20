@@ -150,3 +150,16 @@ describe('localized option', () => {
     )
   })
 })
+
+describe('logic health banner field', () => {
+  it('registers a UI-only logicHealth field right before pages', () => {
+    const names = Questionnaires.fields.map((field) => ('name' in field ? field.name : undefined))
+    expect(names).toEqual(['title', 'logicHealth', 'pages'])
+    expect(Questionnaires.fields[1]).toMatchObject({
+      type: 'ui',
+      admin: {
+        components: { Field: '@remy90/payload-conditions-plugin/client#LogicHealthBanner' },
+      },
+    })
+  })
+})
