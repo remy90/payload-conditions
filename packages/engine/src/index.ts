@@ -1,6 +1,7 @@
 export * from './types.js'
 export { labelKey } from './labelKey.js'
 export { checkQuestionnaire } from './checkQuestionnaire.js'
+export { summarizeIssues, type IssueSummary } from './summarizeIssues.js'
 export { answersFromRecord, answersToRecord, type AnswerRecord } from './records.js'
 export {
   answerLabels,
