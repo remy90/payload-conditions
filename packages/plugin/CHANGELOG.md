@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0 - 2026-12-20
+
+Depends on engine `^0.5.0` through `workspace:^`.
+
+### Added
+
+- Add a live `LogicHealthBanner` at the top of the questionnaire edit view. It shows root logic issues, how many pages each one blocks and incomplete conditions, with a "Jump to Page N" button for each. The `logicHealth` UI field sits before `pages` and adds no database column. Run `payload generate:importmap` after upgrading.
+- Add `⚠️` pills on page rows (`Unreachable`, `Blocked by Page N`, `Incomplete`) and `Used by N pages` badges on page and question rows.
+- Add admin translations for the new strings in `en`, `de`, `es`, `fr`, `nl`, `pt` and `ja`. The six non-English packs were drafted by a model and need a native-speaker review.
+
+### Changed
+
+- Publish errors name the root cause once. Pages that are unreachable only because of an earlier page are folded into the root error ("Also blocks N later pages."), and a page whose group already has a `contradiction` gets no second error.
+- An `is_empty` condition that can never match now errors on that condition's operator. Conflicts and fully excluded options say which question and pages are involved.
+- A page with an unfinished condition shows as Incomplete, not Unreachable.
+- Jump to Page scrolls to and highlights the row. It does not expand a collapsed row.
+
 ## 0.4.0 - 2026-12-18
 
 Depends on engine `^0.4.0` through `workspace:^`.

@@ -107,7 +107,19 @@ Choice option labels must be unique within a question, and Yes and No labels mus
 
 Structural issue codes are `noPages`, `emptyPage`, `emptyGroup`, `duplicateId`, `duplicateName`, `invalidName`, `blankText`, `duplicateOptionLabel`, `unknownQuestion`, `samePageQuestion`, `laterQuestion`, `unsupportedSource`, `unknownAnswer`, `operatorMismatch`, `contradiction` and `unreachablePage`. Field validators handle missing rows, text and names. Structural errors cover references, incompatible operators and impossible page logic. The `unreachablePage` check follows dependencies between pages: a page inherits the conditions of the pages its source questions sit on, so `foo is not Bar` followed further down by `foo is Bar` blocks publishing. See the engine README for its limits.
 
+On Publish, one root problem gives one error. Pages that are unreachable only because of it are folded into the root error ("Also blocks N later pages."), and a page whose own group already reports a `contradiction` gets no second error. An `is_empty` condition that can never match is attached to that condition's operator. A conflict names the question and the pages involved. The engine's `summarizeIssues` does this grouping.
+
 `versions.drafts.localizeStatus` is unsupported. The publish gate skips collections using it, and per-locale publish status is not tested. Publish status stays shared across locales.
+
+## Logic health while editing
+
+Draft saves skip validation, so the edit view shows problems as you type. A `logicHealth` UI field sits above `pages`. It adds no database column and needs no migration. After you upgrade, run `payload generate:importmap` so the import map includes `LogicHealthBanner`.
+
+- The banner appears only when something is wrong. It reads like `⚠️ 1 logic issue (blocking 19 other pages) · 2 incomplete conditions`. Expand it to see each root issue and each incomplete condition, each with a "Jump to Page N" button. The jump scrolls to the page row and highlights it. It does not expand a collapsed row.
+- Page rows show a `⚠️` pill: `Unreachable` for a root issue, `Blocked by Page N` for a cascade and `Incomplete` for a condition missing its question, operator or answer. A page with an unfinished condition shows as Incomplete, not Unreachable.
+- Page and question rows show `Used by N pages` when later pages have conditions on them.
+
+The check runs once per edit, after a short pause. It uses the engine's `checkQuestionnaire` and the same message text as Publish.
 
 ## Localization
 
@@ -192,7 +204,7 @@ i18n: {
 }
 ```
 
-Supply overrides under each language key you use. Plural strings such as `questionCount` follow each language's rules, so Japanese needs only `questionCount_other`.
+Supply overrides under each language key you use. The German, Spanish, French, Dutch, Portuguese and Japanese packs for the logic health strings were drafted by a model and need a native-speaker review. Plural strings such as `questionCount` follow each language's rules, so Japanese needs only `questionCount_other`.
 
 ## Frontend and API
 

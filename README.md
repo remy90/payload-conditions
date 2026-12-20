@@ -18,6 +18,8 @@ Conditional questionnaires for Payload CMS. Editors build pages that show or hid
 - Pages show only when their conditions match earlier answers. Answers on hidden pages clear themselves.
 - Yes / No, multiple choice and free text answers. Conditions use `equals`, `not_equals`, `in`, `not_in`, `is_answered` and `is_empty`.
 - Publishing checks the definition and blocks contradictions and pages that can never show. The errors appear inline next to the field.
+- Publish errors name the root cause once. One broken page gives one error ("Also blocks 19 later pages."), not twenty.
+- A live logic banner in the editor flags conflicts and unfinished conditions while you edit, with `⚠️` pills and `Used by N pages` badges on collapsed rows. Draft saves still go through.
 - Opt-in localization. Labels, option text and placeholders translate per locale. Ids and conditions stay shared, so one logic graph serves every locale.
 - A headless React hook, `useQuestionnaire`, and plain functions for logic explanations and answer serialization.
 - Admin UI in English, German, Spanish, French, Dutch, Portuguese and Japanese.
