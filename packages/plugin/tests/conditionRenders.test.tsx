@@ -241,7 +241,11 @@ describe('row label badges subscribe to their own data', () => {
     const page = render(<QuestionnairePageRowLabel {...pageProps} />)
     const pageText = () => page.container.textContent
     const pageRenders = labelRenders.n
-    rowLabel.current = { path: 'pages.0.questions.0', rowNumber: 0, data: { id: 'q1', label: 'Pick one' } }
+    rowLabel.current = {
+      path: 'pages.0.questions.0',
+      rowNumber: 0,
+      data: { id: 'q1', label: 'Pick one' },
+    }
     const question = render(<QuestionRowLabel />)
     return { pageText, questionText: () => question.container.textContent, pageRenders }
   }

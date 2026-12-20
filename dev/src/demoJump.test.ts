@@ -1,5 +1,9 @@
 import { expect, test } from 'vitest'
-import { checkQuestionnaire, findPathToPage, resolveVisibility } from '@remy90/payload-conditions-engine'
+import {
+  checkQuestionnaire,
+  findPathToPage,
+  resolveVisibility,
+} from '@remy90/payload-conditions-engine'
 import { fromPayloadQuestionnaire } from '@remy90/payload-conditions-engine/payload'
 import type { StoredQuestionnaire } from '@remy90/payload-conditions-engine/payload'
 import { trip } from './seed-data'

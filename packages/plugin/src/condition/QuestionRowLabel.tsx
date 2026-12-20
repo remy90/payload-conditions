@@ -13,7 +13,9 @@ export const QuestionRowLabel = () => {
   const questionId = data?.id ?? ''
   // The selector returns a string, so this row re-renders only when its own dependents change.
   const dependents = dependentPagesFrom(
-    useFormFields(([fields]) => (questionId ? questionDependentsFingerprint(fields, questionId) : '')),
+    useFormFields(([fields]) =>
+      questionId ? questionDependentsFingerprint(fields, questionId) : '',
+    ),
   )
   return (
     <>

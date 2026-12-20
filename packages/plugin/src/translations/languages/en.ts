@@ -78,7 +78,8 @@ export const en = {
     unreachablePage: 'This page can never become visible.',
     unreachableBlockedBy: 'Blocked because Page {{page}} can never become visible.',
     unreachableConflict: 'Conflicts on "{{question}}" across {{pages}}.',
-    unreachableImpossibleEmpty: 'Cannot match: "{{question}}" on Page {{page}} is always shown and required.',
+    unreachableImpossibleEmpty:
+      'Cannot match: "{{question}}" on Page {{page}} is always shown and required.',
     unreachableAllOptionsExcluded: 'Excludes every option of "{{question}}".',
     alsoBlocksPages_one: 'Also blocks {{count}} later page.',
     alsoBlocksPages_other: 'Also blocks {{count}} later pages.',

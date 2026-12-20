@@ -140,9 +140,7 @@ it('skips a required question that the target needs empty', () => {
     },
     {
       ...page('c', [yesNoQuestion('qc')]),
-      conditionGroups: [
-        { match: 'all', conditions: [{ questionId: 'qb', operator: 'is_empty' }] },
-      ],
+      conditionGroups: [{ match: 'all', conditions: [{ questionId: 'qb', operator: 'is_empty' }] }],
     },
   )
   const filled = findPathToPage(q, 'c', { fillRequired: true })!

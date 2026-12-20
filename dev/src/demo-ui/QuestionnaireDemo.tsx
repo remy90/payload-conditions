@@ -348,11 +348,7 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
                   </span>{' '}
                   {labels.get(page.id)}
                   {paths.get(page.id) && (
-                    <button
-                      type="button"
-                      className={styles.jump}
-                      onClick={() => jumpTo(page.id)}
-                    >
+                    <button type="button" className={styles.jump} onClick={() => jumpTo(page.id)}>
                       Jump here
                     </button>
                   )}

@@ -79,7 +79,8 @@ export const fr = {
     unreachablePage: 'Cette page ne peut jamais devenir visible.',
     unreachableBlockedBy: 'Bloquée car la page {{page}} ne peut jamais devenir visible.',
     unreachableConflict: 'Conflits sur « {{question}} » entre {{pages}}.',
-    unreachableImpossibleEmpty: 'Impossible à satisfaire : « {{question}} » sur la page {{page}} est toujours affichée et obligatoire.',
+    unreachableImpossibleEmpty:
+      'Impossible à satisfaire : « {{question}} » sur la page {{page}} est toujours affichée et obligatoire.',
     unreachableAllOptionsExcluded: 'Exclut toutes les options de « {{question}} ».',
     alsoBlocksPages_one: 'Bloque aussi {{count}} page suivante.',
     alsoBlocksPages_other: 'Bloque aussi {{count}} pages suivantes.',

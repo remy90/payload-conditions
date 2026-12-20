@@ -78,7 +78,8 @@ export const de = {
     unreachablePage: 'Diese Seite kann nie sichtbar werden.',
     unreachableBlockedBy: 'Blockiert, weil Seite {{page}} nie sichtbar werden kann.',
     unreachableConflict: 'Widersprüche bei „{{question}}“ auf {{pages}}.',
-    unreachableImpossibleEmpty: 'Kann nicht zutreffen: „{{question}}“ auf Seite {{page}} wird immer angezeigt und ist erforderlich.',
+    unreachableImpossibleEmpty:
+      'Kann nicht zutreffen: „{{question}}“ auf Seite {{page}} wird immer angezeigt und ist erforderlich.',
     unreachableAllOptionsExcluded: 'Schließt jede Option von „{{question}}“ aus.',
     alsoBlocksPages_one: 'Blockiert außerdem {{count}} spätere Seite.',
     alsoBlocksPages_other: 'Blockiert außerdem {{count}} spätere Seiten.',

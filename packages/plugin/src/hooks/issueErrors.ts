@@ -205,7 +205,10 @@ export const issueErrors = (
         const downstream = cascadesByRootPageId.get(issue.pageId)?.length ?? 0
         if (issue.code === 'unreachablePage') {
           blockedPageCount = downstream
-        } else if (issue.code === 'contradiction' && !suffixedContradictionPages.has(issue.pageId)) {
+        } else if (
+          issue.code === 'contradiction' &&
+          !suffixedContradictionPages.has(issue.pageId)
+        ) {
           suffixedContradictionPages.add(issue.pageId)
           blockedPageCount = downstream
         }

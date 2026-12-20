@@ -36,7 +36,10 @@ export const formState = (pages: FixturePage[], title = 'Survey'): FormState => 
     fields[`${base}.skippable`] = { value: page.skippable ?? false }
     fields[`${base}.match`] = { value: page.match ?? 'all' }
     const questions = page.questions ?? []
-    fields[`${base}.questions`] = { rows: questions.map(({ id }) => ({ id })), value: questions.length }
+    fields[`${base}.questions`] = {
+      rows: questions.map(({ id }) => ({ id })),
+      value: questions.length,
+    }
     questions.forEach((question, q) => {
       const path = `${base}.questions.${q}`
       const type = question.type ?? 'yesNo'
@@ -53,7 +56,10 @@ export const formState = (pages: FixturePage[], title = 'Survey'): FormState => 
       } else if (type === 'choice') {
         const options = question.options ?? []
         fields[`${answer}.hasMany`] = { value: false }
-        fields[`${answer}.options`] = { rows: options.map(({ id }) => ({ id })), value: options.length }
+        fields[`${answer}.options`] = {
+          rows: options.map(({ id }) => ({ id })),
+          value: options.length,
+        }
         options.forEach((option, o) => {
           fields[`${answer}.options.${o}.id`] = { value: option.id }
           fields[`${answer}.options.${o}.label`] = { value: option.label }
@@ -63,7 +69,10 @@ export const formState = (pages: FixturePage[], title = 'Survey'): FormState => 
       }
     })
     const groups = page.groups ?? []
-    fields[`${base}.conditionGroups`] = { rows: groups.map(({ id }) => ({ id })), value: groups.length }
+    fields[`${base}.conditionGroups`] = {
+      rows: groups.map(({ id }) => ({ id })),
+      value: groups.length,
+    }
     groups.forEach((group, g) => {
       const groupPath = `${base}.conditionGroups.${g}`
       fields[`${groupPath}.id`] = { value: group.id }
@@ -90,7 +99,10 @@ const requires = (
   operator = 'equals',
   answerId = `${questionId}-yes`,
 ): FixturePage['groups'] => [
-  { id: `g-${questionId}`, conditions: [{ id: `c-${questionId}`, questionId, operator, answerId }] },
+  {
+    id: `g-${questionId}`,
+    conditions: [{ id: `c-${questionId}`, questionId, operator, answerId }],
+  },
 ]
 
 /** Page 2 can never show because q1 would need to be both yes and no. Page 3 depends on page 2. */

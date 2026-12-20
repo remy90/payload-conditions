@@ -47,7 +47,8 @@ export const reachabilityMessage = (
   blockedPageCount = 0,
 ): string => {
   const { cause } = issue
-  const questionLabel = (questionId: string) => labels.questions.get(questionId)?.label ?? questionId
+  const questionLabel = (questionId: string) =>
+    labels.questions.get(questionId)?.label ?? questionId
   let message: string
   if (issue.code !== 'unreachablePage') {
     message = translate(context, issue.code as TranslationKey)
@@ -83,9 +84,7 @@ export const reachabilityMessage = (
 }
 
 export type PageStatus =
-  | { kind: 'unreachable' }
-  | { kind: 'blocked'; page: number | string }
-  | { kind: 'incomplete' }
+  { kind: 'unreachable' } | { kind: 'blocked'; page: number | string } | { kind: 'incomplete' }
 
 /** Short row badge text: `Unreachable`, `Blocked by Page 5` or `Incomplete`. */
 export const pageStatusMessage = (context: TranslationContext, status: PageStatus): string =>

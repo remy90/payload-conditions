@@ -12,9 +12,8 @@ vi.mock('@remy90/payload-conditions-engine', async (importOriginal) => {
   }
 })
 
-const { createDiagnosticsStore, snapshotFingerprint } = await import(
-  '../src/condition/diagnostics.js'
-)
+const { createDiagnosticsStore, snapshotFingerprint } =
+  await import('../src/condition/diagnostics.js')
 const { brokenChain, formState, healthyForm } = await import('./formFixture.js')
 import type { FixturePage } from './formFixture.js'
 
@@ -43,8 +42,14 @@ describe('snapshotFingerprint', () => {
   })
 
   it.each([
-    ['a condition answer', (pages: FixturePage[]) => (pages[1].groups![0].conditions[0].answerId = 'q1-no')],
-    ['a question label used in messages', (pages: FixturePage[]) => (pages[0].questions![0].label = 'Kids?')],
+    [
+      'a condition answer',
+      (pages: FixturePage[]) => (pages[1].groups![0].conditions[0].answerId = 'q1-no'),
+    ],
+    [
+      'a question label used in messages',
+      (pages: FixturePage[]) => (pages[0].questions![0].label = 'Kids?'),
+    ],
     ['the page skippable flag', (pages: FixturePage[]) => (pages[0].skippable = true)],
     ['a new page', (pages: FixturePage[]) => pages.push({ id: 'p9' })],
   ])('changes when %s changes', (_name, edit) => {

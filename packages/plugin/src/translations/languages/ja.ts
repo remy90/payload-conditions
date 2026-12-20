@@ -73,9 +73,11 @@ export const ja = {
     unsupportedSource: 'テキスト質問ではページの表示を制御できません。',
     contradiction: 'これらの条件をすべて満たすことはできません。',
     unreachablePage: 'このページは表示されることがありません。',
-    unreachableBlockedBy: 'ページ {{page}} が表示されることがないため、このページもブロックされています。',
+    unreachableBlockedBy:
+      'ページ {{page}} が表示されることがないため、このページもブロックされています。',
     unreachableConflict: '{{pages}} で「{{question}}」の条件が競合しています。',
-    unreachableImpossibleEmpty: '一致できません: {{page}} ページの「{{question}}」は常に表示され、必須です。',
+    unreachableImpossibleEmpty:
+      '一致できません: {{page}} ページの「{{question}}」は常に表示され、必須です。',
     unreachableAllOptionsExcluded: '「{{question}}」のすべての選択肢を除外しています。',
     alsoBlocksPages_other: '後続の {{count}} ページもブロックしています。',
     logicIssueCount_other: 'ロジックの問題 {{count}} 件',

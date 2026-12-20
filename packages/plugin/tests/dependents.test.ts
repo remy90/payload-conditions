@@ -63,9 +63,17 @@ describe('dependents fingerprints', () => {
 
   it('does not change when an unrelated field changes', () => {
     const before = form()
-    const after = { ...before, title: { value: 'New' }, 'pages.0.questions.0.label': { value: 'x' } }
-    expect(questionDependentsFingerprint(after, 'q1')).toBe(questionDependentsFingerprint(before, 'q1'))
-    expect(pageDependentsFingerprint(after, 'pages.0')).toBe(pageDependentsFingerprint(before, 'pages.0'))
+    const after = {
+      ...before,
+      title: { value: 'New' },
+      'pages.0.questions.0.label': { value: 'x' },
+    }
+    expect(questionDependentsFingerprint(after, 'q1')).toBe(
+      questionDependentsFingerprint(before, 'q1'),
+    )
+    expect(pageDependentsFingerprint(after, 'pages.0')).toBe(
+      pageDependentsFingerprint(before, 'pages.0'),
+    )
   })
 
   it('changes when a condition starts referencing the question', () => {

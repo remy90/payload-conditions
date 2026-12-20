@@ -78,7 +78,8 @@ export const nl = {
     unreachablePage: 'Deze pagina kan nooit zichtbaar worden.',
     unreachableBlockedBy: 'Geblokkeerd omdat pagina {{page}} nooit zichtbaar kan worden.',
     unreachableConflict: 'Conflicten bij "{{question}}" op {{pages}}.',
-    unreachableImpossibleEmpty: 'Kan niet gelden: "{{question}}" op pagina {{page}} wordt altijd getoond en is verplicht.',
+    unreachableImpossibleEmpty:
+      'Kan niet gelden: "{{question}}" op pagina {{page}} wordt altijd getoond en is verplicht.',
     unreachableAllOptionsExcluded: 'Sluit elke optie van "{{question}}" uit.',
     alsoBlocksPages_one: 'Blokkeert ook {{count}} latere pagina.',
     alsoBlocksPages_other: "Blokkeert ook {{count}} latere pagina's.",

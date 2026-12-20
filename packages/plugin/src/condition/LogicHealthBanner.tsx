@@ -3,10 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useFormFields, useTranslation } from '@payloadcms/ui'
 import { diagnosticsStore, snapshotFingerprint, useDiagnostics } from './diagnostics.js'
-import {
-  jumpToPageMessage,
-  reachabilityMessage,
-} from './issueMessages.js'
+import { jumpToPageMessage, reachabilityMessage } from './issueMessages.js'
 import { translate } from '../translations/index.js'
 
 const blocksField = 'pages'
@@ -47,7 +44,9 @@ export const LogicHealthBanner = () => {
     parts.push(text)
   }
   if (diagnostics.incompleteCount > 0)
-    parts.push(translate(context, 'incompleteConditionCount', { count: diagnostics.incompleteCount }))
+    parts.push(
+      translate(context, 'incompleteConditionCount', { count: diagnostics.incompleteCount }),
+    )
 
   return (
     <div

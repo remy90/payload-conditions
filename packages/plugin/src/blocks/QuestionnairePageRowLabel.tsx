@@ -11,11 +11,8 @@ import { dependentPagesFrom, pageDependentsFingerprint } from '../condition/sele
 import { showBlockName } from './blockName.js'
 import { translate } from '../translations/index.js'
 
-const statusPill = (
-  status: string,
-): { status: PageStatus; color: string } | undefined => {
-  if (status === 'root')
-    return { status: { kind: 'unreachable' }, color: 'var(--theme-error-500)' }
+const statusPill = (status: string): { status: PageStatus; color: string } | undefined => {
+  if (status === 'root') return { status: { kind: 'unreachable' }, color: 'var(--theme-error-500)' }
   if (status === 'incomplete')
     return { status: { kind: 'incomplete' }, color: 'var(--theme-warning-500)' }
   if (status.startsWith('blocked:'))

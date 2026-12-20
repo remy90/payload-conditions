@@ -105,7 +105,8 @@ const storedFromFormState = (fields: FormState): StoredQuestionnaire => {
       }
       conditionGroups.push({
         id: rowString(fields, `${page}.conditionGroups`, g, 'id'),
-        match: stringValue(fields, `${group}.match`) === 'any' ? ('any' as const) : ('all' as const),
+        match:
+          stringValue(fields, `${group}.match`) === 'any' ? ('any' as const) : ('all' as const),
         conditions,
       })
     }
@@ -181,7 +182,12 @@ const analyse = (
     seenPages.add(pageId)
     const blockedPageIds = first ? (cascadesByRootPageId.get(pageId) ?? []) : []
     for (const id of blockedPageIds) blocked.add(id)
-    roots.push({ pageId, pageNumber: labels.pages.get(pageId)?.pageNumber ?? 0, issue, blockedPageIds })
+    roots.push({
+      pageId,
+      pageNumber: labels.pages.get(pageId)?.pageNumber ?? 0,
+      issue,
+      blockedPageIds,
+    })
   }
   // Later entries win: blocked, then incomplete, then root.
   const statuses = new Map<string, string>()
@@ -293,8 +299,4 @@ export const usePageTooltip = (context: TranslationContext, pageId: string | und
   )
 
 export const useDiagnostics = (): Diagnostics | undefined =>
-  useSyncExternalStore(
-    diagnosticsStore.subscribe,
-    diagnosticsStore.getDiagnostics,
-    () => undefined,
-  )
+  useSyncExternalStore(diagnosticsStore.subscribe, diagnosticsStore.getDiagnostics, () => undefined)

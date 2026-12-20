@@ -88,7 +88,9 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
   const unreachable = unreachablePages(formulas)
   const causes = new Map<number, UnreachableCause>()
   const pageIds = (positions: Iterable<number>) =>
-    [...new Set(positions)].sort((a, b) => a - b).map((position) => questionnaire.pages[position].id)
+    [...new Set(positions)]
+      .sort((a, b) => a - b)
+      .map((position) => questionnaire.pages[position].id)
   // Blocked pages come after the pages that block them, so their roots are already known.
   const rootPositions = new Map<number, number[]>()
   for (const [position, failures] of unreachable) {

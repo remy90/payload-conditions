@@ -78,7 +78,8 @@ export const pt = {
     unreachablePage: 'Esta página nunca pode ficar visível.',
     unreachableBlockedBy: 'Bloqueada porque a página {{page}} nunca pode ficar visível.',
     unreachableConflict: 'Conflitos em "{{question}}" entre {{pages}}.',
-    unreachableImpossibleEmpty: 'Não pode ser satisfeita: "{{question}}" na página {{page}} é sempre mostrada e obrigatória.',
+    unreachableImpossibleEmpty:
+      'Não pode ser satisfeita: "{{question}}" na página {{page}} é sempre mostrada e obrigatória.',
     unreachableAllOptionsExcluded: 'Exclui todas as opções de "{{question}}".',
     alsoBlocksPages_one: 'Também bloqueia {{count}} página seguinte.',
     alsoBlocksPages_other: 'Também bloqueia {{count}} páginas seguintes.',

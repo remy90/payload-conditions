@@ -111,9 +111,9 @@ describe('reachabilityMessage', () => {
 
   it('uses the request translator', () => {
     const t = ((key: string, options?: Record<string, unknown>) =>
-      key === 'plugin-questionnaire:pageNumber'
-        ? `Seite ${options?.number}`
-        : key) as unknown as (key: never) => string
+      key === 'plugin-questionnaire:pageNumber' ? `Seite ${options?.number}` : key) as unknown as (
+      key: never,
+    ) => string
     expect(pageListMessage({ t }, [1, 2])).toBe('Seite 1, Seite 2')
   })
 })

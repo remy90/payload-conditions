@@ -37,7 +37,12 @@ const manyBlocked = (): FixturePage[] => {
     pages.push({
       id: `p${i}`,
       questions: [{ id: `q${i}`, label: `Q${i}` }],
-      groups: [{ id: `g${i}`, conditions: [{ id: `c${i}`, questionId: 'q2', operator: 'equals', answerId: 'q2-yes' }] }],
+      groups: [
+        {
+          id: `g${i}`,
+          conditions: [{ id: `c${i}`, questionId: 'q2', operator: 'equals', answerId: 'q2-yes' }],
+        },
+      ],
     })
   return pages
 }
@@ -62,7 +67,9 @@ describe('LogicHealthBanner', () => {
   it('summarises one root issue with its cascade, not one item per page', () => {
     store.fields = formState(manyBlocked())
     render(<LogicHealthBanner />)
-    expect(screen.getByRole('button', { name: /⚠️ 1 logic issue \(blocking 20 other pages\)/ })).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: /⚠️ 1 logic issue \(blocking 20 other pages\)/ }),
+    ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /logic issue/ }))
     const items = screen.getAllByRole('listitem')
     expect(items).toHaveLength(1)
@@ -120,7 +127,9 @@ describe('LogicHealthBanner', () => {
     store.fields = formState(brokenChain())
     render(<LogicHealthBanner />)
     fireEvent.click(screen.getByRole('button', { name: /logic issue/ }))
-    expect(() => fireEvent.click(screen.getByRole('button', { name: 'Jump to Page 2' }))).not.toThrow()
+    expect(() =>
+      fireEvent.click(screen.getByRole('button', { name: 'Jump to Page 2' })),
+    ).not.toThrow()
   })
 
   it('updates after the debounce when the form gets fixed, then renders nothing', () => {
