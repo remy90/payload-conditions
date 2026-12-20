@@ -10,7 +10,7 @@ import {
   type StoredQuestionnaire,
 } from '@remy90/payload-conditions-engine/payload'
 import type { ValidationFieldError } from 'payload'
-import { reachabilityMessage, type IssueLabels } from '../condition/issueMessages.js'
+import { cascadeCarriers, createIssueLabels, issueMessage } from '../condition/issueMessages.js'
 import { hasInvalidQuestionnaireArrays } from '../condition/storedShape.js'
 import { translate, type TranslationContext, type TranslationKey } from '../translations/index.js'
 
@@ -96,10 +96,7 @@ export const issueErrors = (
 ): ValidationFieldError[] => {
   if (hasInvalidQuestionnaireArrays(document)) return []
   const locations: Location[] = []
-  const labels = {
-    questions: new Map<string, { label: string; pageNumber: number }>(),
-    pages: new Map<string, { pageNumber: number; title?: string }>(),
-  } satisfies IssueLabels
+  const { labels, addPage, addQuestion } = createIssueLabels()
   const ids = new Map<string, string[]>()
   const addId = (value: string, path: string) => ids.set(value, [...(ids.get(value) ?? []), path])
   for (const [p, page] of (document.pages ?? []).entries()) {
@@ -107,7 +104,7 @@ export const issueErrors = (
     const pageId = String(page.id)
     const path = `${blocksField}.${p}`
     locations.push({ pageId, path })
-    labels.pages.set(pageId, { pageNumber: p + 1, title: page.blockName ?? undefined })
+    addPage(pageId, p + 1, page.blockName ?? undefined)
     addId(pageId, `${path}.id`)
     for (const [q, question] of (page.questions ?? []).entries()) {
       const answerIndex = firstUsableAnswerIndex(question)
@@ -116,7 +113,7 @@ export const issueErrors = (
       const questionPath = `${path}.questions.${q}`
       locations.push({ pageId, questionId, path: questionPath })
       addId(questionId, `${questionPath}.id`)
-      labels.questions.set(questionId, { label: question.label ?? questionId, pageNumber: p + 1 })
+      addQuestion(questionId, question.label ?? questionId, p + 1)
       const answer = question.answer![answerIndex]
       const answerPath = `${questionPath}.answer.${answerIndex}`
       if (answer.blockType === 'yesNo') {
@@ -171,7 +168,7 @@ export const issueErrors = (
   const duplicates = new Map([...ids].map(([id, paths]) => [id, paths.slice(1)]))
   const errors: ValidationFieldError[] = []
   const { rootIssues, cascadesByRootPageId } = summarizeIssues(issues)
-  const suffixedContradictionPages = new Set<string>()
+  const carriers = cascadeCarriers(rootIssues, cascadesByRootPageId)
   for (const issue of rootIssues) {
     if (!isReportedHere(issue.code)) continue
     let path: string | undefined
@@ -200,20 +197,10 @@ export const issueErrors = (
       path = location && `${location.path}.conditionGroups`
     }
     if (path) {
-      let blockedPageCount = 0
-      if (issue.pageId !== undefined) {
-        const downstream = cascadesByRootPageId.get(issue.pageId)?.length ?? 0
-        if (issue.code === 'unreachablePage') {
-          blockedPageCount = downstream
-        } else if (issue.code === 'contradiction' && !suffixedContradictionPages.has(issue.pageId)) {
-          suffixedContradictionPages.add(issue.pageId)
-          blockedPageCount = downstream
-        }
-      }
       errors.push({
         path,
         label: errorLabel(path, blocksField, context),
-        message: reachabilityMessage(context, issue, labels, blockedPageCount),
+        message: issueMessage(context, issue, labels, carriers.get(issue)?.length ?? 0),
       })
     }
   }

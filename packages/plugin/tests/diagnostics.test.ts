@@ -12,10 +12,10 @@ vi.mock('@remy90/payload-conditions-engine', async (importOriginal) => {
   }
 })
 
-const { createDiagnosticsStore, snapshotFingerprint } = await import(
-  '../src/condition/diagnostics.js'
-)
+const { createDiagnosticsStore, decodePageStatus, encodePageStatus, snapshotFingerprint } =
+  await import('../src/condition/diagnostics.js')
 const { brokenChain, formState, healthyForm } = await import('./formFixture.js')
+const { pageStatusMessage } = await import('../src/condition/issueMessages.js')
 import type { FixturePage } from './formFixture.js'
 
 const incomplete = (): FixturePage[] => {
@@ -43,8 +43,14 @@ describe('snapshotFingerprint', () => {
   })
 
   it.each([
-    ['a condition answer', (pages: FixturePage[]) => (pages[1].groups![0].conditions[0].answerId = 'q1-no')],
-    ['a question label used in messages', (pages: FixturePage[]) => (pages[0].questions![0].label = 'Kids?')],
+    [
+      'a condition answer',
+      (pages: FixturePage[]) => (pages[1].groups![0].conditions[0].answerId = 'q1-no'),
+    ],
+    [
+      'a question label used in messages',
+      (pages: FixturePage[]) => (pages[0].questions![0].label = 'Kids?'),
+    ],
     ['the page skippable flag', (pages: FixturePage[]) => (pages[0].skippable = true)],
     ['a new page', (pages: FixturePage[]) => pages.push({ id: 'p9' })],
   ])('changes when %s changes', (_name, edit) => {
@@ -181,5 +187,27 @@ describe('diagnostics store', () => {
     vi.advanceTimersByTime(1000)
     expect(engine.checks).toBe(1)
     expect(store.getDiagnostics()).toBeUndefined()
+  })
+})
+
+describe('page status encoding', () => {
+  it.each([
+    [{ kind: 'unreachable' as const }, 'root'],
+    [{ kind: 'incomplete' as const }, 'incomplete'],
+    [{ kind: 'blocked' as const, page: 5 }, 'blocked:5'],
+    [{ kind: 'blocked' as const, page: 'p-gone' }, 'blocked:p-gone'],
+  ])('round-trips %j', (status, encoded) => {
+    expect(encodePageStatus(status)).toBe(encoded)
+    expect(decodePageStatus(encoded)).toEqual(status)
+  })
+
+  it('treats ok and unknown text as healthy', () => {
+    expect(encodePageStatus(undefined)).toBe('ok')
+    expect(decodePageStatus('ok')).toBeUndefined()
+  })
+
+  it('never renders Page NaN when the root page has no number', () => {
+    const text = pageStatusMessage({}, decodePageStatus('blocked:p-gone')!)
+    expect(text).toBe('Blocked by Page p-gone')
   })
 })

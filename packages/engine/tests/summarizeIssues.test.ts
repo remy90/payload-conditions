@@ -1,10 +1,7 @@
 import { expect, it } from 'vitest'
 import { summarizeIssues, type QuestionnaireIssue } from '../src/index.js'
 
-const unreachable = (
-  pageId: string,
-  cause?: QuestionnaireIssue['cause'],
-): QuestionnaireIssue => ({
+const unreachable = (pageId: string, cause?: QuestionnaireIssue['cause']): QuestionnaireIssue => ({
   code: 'unreachablePage',
   message: 'This page can never become visible.',
   pageId,
@@ -22,7 +19,12 @@ const contradiction = (pageId: string): QuestionnaireIssue => ({
 
 it('keeps input order and collapses a cascade under its root', () => {
   const other: QuestionnaireIssue = { code: 'emptyPage', message: 'Add a question.', pageId: 'x' }
-  const issues = [other, conflict('p2'), blocked('p3', ['p2'], ['p2']), blocked('p4', ['p3'], ['p2'])]
+  const issues = [
+    other,
+    conflict('p2'),
+    blocked('p3', ['p2'], ['p2']),
+    blocked('p4', ['p3'], ['p2']),
+  ]
   const { rootIssues, cascadesByRootPageId } = summarizeIssues(issues)
   expect(rootIssues).toEqual([other, issues[1]])
   expect([...cascadesByRootPageId]).toEqual([['p2', ['p3', 'p4']]])
@@ -56,11 +58,7 @@ it('counts a contradiction page as a root for the pages it blocks', () => {
 })
 
 it('lists a page blocked by two roots under both', () => {
-  const issues = [
-    conflict('p1'),
-    conflict('p2'),
-    blocked('p3', ['p1', 'p2'], ['p1', 'p2']),
-  ]
+  const issues = [conflict('p1'), conflict('p2'), blocked('p3', ['p1', 'p2'], ['p1', 'p2'])]
   const { rootIssues, cascadesByRootPageId } = summarizeIssues(issues)
   expect(rootIssues).toEqual([issues[0], issues[1]])
   expect(cascadesByRootPageId.get('p1')).toEqual(['p3'])

@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react'
 import {
   checkQuestionnaire,
   isUnaryOperator,
@@ -16,14 +15,17 @@ import type { FormState } from 'payload'
 import { rowCount, stringValue } from './formState.js'
 import { rowString } from './formIndex.js'
 import {
-  pageListMessage,
+  cascadeCarriers,
+  createIssueLabels,
+  issueMessage,
   pageStatusMessage,
-  reachabilityMessage,
   type IssueLabels,
+  type PageStatus,
 } from './issueMessages.js'
 import { translate, type TranslationContext } from '../translations/index.js'
 
-const blocksField = 'pages'
+/** The questionnaire's blocks field. The banner uses it to find page rows. */
+export const blocksField = 'pages'
 const debounceMs = 250
 
 export type RootDiagnostic = {
@@ -105,7 +107,8 @@ const storedFromFormState = (fields: FormState): StoredQuestionnaire => {
       }
       conditionGroups.push({
         id: rowString(fields, `${page}.conditionGroups`, g, 'id'),
-        match: stringValue(fields, `${group}.match`) === 'any' ? ('any' as const) : ('all' as const),
+        match:
+          stringValue(fields, `${group}.match`) === 'any' ? ('any' as const) : ('all' as const),
         conditions,
       })
     }
@@ -141,25 +144,40 @@ const isIncomplete = (condition: {
   return !condition.questionId || !operator || (!isUnaryOperator(operator) && !condition.answerId)
 }
 
+/**
+ * A page status as a primitive string, so `Object.is` keeps unaffected rows from re-rendering.
+ * `'ok' | 'root' | 'incomplete' | 'blocked:<root page number or id>'`
+ */
+const blockedPrefix = 'blocked:'
+export const encodePageStatus = (status: PageStatus | undefined): string =>
+  status === undefined
+    ? 'ok'
+    : status.kind === 'unreachable'
+      ? 'root'
+      : status.kind === 'incomplete'
+        ? 'incomplete'
+        : `${blockedPrefix}${status.page}`
+export const decodePageStatus = (encoded: string): PageStatus | undefined => {
+  if (encoded === 'root') return { kind: 'unreachable' }
+  if (encoded === 'incomplete') return { kind: 'incomplete' }
+  if (!encoded.startsWith(blockedPrefix)) return undefined
+  const page = encoded.slice(blockedPrefix.length)
+  return { kind: 'blocked', page: /^\d+$/.test(page) ? Number(page) : page }
+}
+
 const analyse = (
   stored: StoredQuestionnaire,
 ): { diagnostics: Diagnostics; statuses: Map<string, string> } => {
-  const labels = {
-    questions: new Map<string, { label: string; pageNumber: number }>(),
-    pages: new Map<string, { pageNumber: number; title?: string }>(),
-  } satisfies IssueLabels
+  const { labels, addPage, addQuestion } = createIssueLabels()
   const incomplete: IncompletePage[] = []
   for (const [index, block] of (stored.pages ?? []).entries()) {
     const page = block as StoredPage
     if (page.id == null) continue
     const pageId = String(page.id)
-    labels.pages.set(pageId, { pageNumber: index + 1 })
+    addPage(pageId, index + 1)
     for (const question of page.questions ?? [])
-      if (question.id != null && !labels.questions.has(String(question.id)))
-        labels.questions.set(String(question.id), {
-          label: question.label ?? String(question.id),
-          pageNumber: index + 1,
-        })
+      if (question.id != null)
+        addQuestion(String(question.id), question.label ?? String(question.id), index + 1)
     let count = 0
     for (const group of page.conditionGroups ?? [])
       for (const condition of group.conditions ?? []) if (isIncomplete(condition)) count++
@@ -169,28 +187,33 @@ const analyse = (
   const { rootIssues, cascadesByRootPageId } = summarizeIssues(
     checkQuestionnaire(fromPayloadQuestionnaire(stored)),
   )
+  const carriers = cascadeCarriers(rootIssues, cascadesByRootPageId)
   const roots: RootDiagnostic[] = []
-  const seenPages = new Set<string>()
   const blocked = new Set<string>()
   for (const issue of rootIssues) {
     if (issue.code !== 'unreachablePage' && issue.code !== 'contradiction') continue
     const pageId = issue.pageId
     // A page with an unfinished condition is reported as incomplete, not as a logic error.
     if (pageId === undefined || incompletePageIds.has(pageId)) continue
-    const first = !seenPages.has(pageId)
-    seenPages.add(pageId)
-    const blockedPageIds = first ? (cascadesByRootPageId.get(pageId) ?? []) : []
+    const blockedPageIds = carriers.get(issue) ?? []
     for (const id of blockedPageIds) blocked.add(id)
-    roots.push({ pageId, pageNumber: labels.pages.get(pageId)?.pageNumber ?? 0, issue, blockedPageIds })
+    roots.push({
+      pageId,
+      pageNumber: labels.pages.get(pageId)?.pageNumber ?? 0,
+      issue,
+      blockedPageIds,
+    })
   }
   // Later entries win: blocked, then incomplete, then root.
   const statuses = new Map<string, string>()
   for (const [rootId, downstream] of cascadesByRootPageId) {
-    const rootNumber = labels.pages.get(rootId)?.pageNumber
-    for (const id of downstream) if (!statuses.has(id)) statuses.set(id, `blocked:${rootNumber}`)
+    const page = labels.pages.get(rootId)?.pageNumber ?? rootId
+    for (const id of downstream)
+      if (!statuses.has(id)) statuses.set(id, encodePageStatus({ kind: 'blocked', page }))
   }
-  for (const { pageId } of incomplete) statuses.set(pageId, 'incomplete')
-  for (const { pageId } of roots) statuses.set(pageId, 'root')
+  for (const { pageId } of incomplete)
+    statuses.set(pageId, encodePageStatus({ kind: 'incomplete' }))
+  for (const { pageId } of roots) statuses.set(pageId, encodePageStatus({ kind: 'unreachable' }))
   return {
     diagnostics: {
       roots,
@@ -206,8 +229,8 @@ const analyse = (
 export type DiagnosticsStore = ReturnType<typeof createDiagnosticsStore>
 
 /**
- * One store for the whole edit view. The banner feeds it fingerprints. Row labels read a
- * per-page status string, so `Object.is` keeps unaffected rows from re-rendering.
+ * One store per form. The banner feeds it fingerprints. Row labels read a per-page status
+ * string (see `encodePageStatus`).
  */
 export const createDiagnosticsStore = () => {
   const listeners = new Set<() => void>()
@@ -250,24 +273,24 @@ export const createDiagnosticsStore = () => {
       listeners.forEach((listener) => listener())
     },
     getDiagnostics: () => diagnostics,
-    /** `'ok' | 'root' | 'incomplete' | 'blocked:<root page number>'` */
+    /** The encoded status of a page. See `encodePageStatus`. */
     pageStatus: (pageId: string | undefined): string =>
       pageId === undefined ? 'ok' : (statuses.get(pageId) ?? 'ok'),
     /** The tooltip text for a page's status pill. `''` when the page is healthy. */
     pageTooltip(context: TranslationContext, pageId: string | undefined): string {
-      const status = this.pageStatus(pageId)
-      if (!diagnostics || pageId === undefined || status === 'ok') return ''
-      if (status === 'root') {
+      const status = decodePageStatus(this.pageStatus(pageId))
+      if (!diagnostics || pageId === undefined || !status) return ''
+      if (status.kind === 'unreachable') {
         const root = diagnostics.roots.find((candidate) => candidate.pageId === pageId)
         return root
-          ? reachabilityMessage(context, root.issue, diagnostics.labels, root.blockedPageIds.length)
+          ? issueMessage(context, root.issue, diagnostics.labels, root.blockedPageIds.length)
           : ''
       }
-      if (status === 'incomplete') {
+      if (status.kind === 'incomplete') {
         const count = diagnostics.incomplete.find((page) => page.pageId === pageId)?.count ?? 0
         return translate(context, 'incompleteConditionCount', { count })
       }
-      return pageStatusMessage(context, { kind: 'blocked', page: Number(status.slice(8)) })
+      return pageStatusMessage(context, status)
     },
     subscribe(listener: () => void) {
       listeners.add(listener)
@@ -276,25 +299,18 @@ export const createDiagnosticsStore = () => {
   }
 }
 
-export const diagnosticsStore = createDiagnosticsStore()
+const stores = new WeakMap<object, DiagnosticsStore>()
 
-export const usePageStatus = (pageId: string | undefined): string =>
-  useSyncExternalStore(
-    diagnosticsStore.subscribe,
-    () => diagnosticsStore.pageStatus(pageId),
-    () => 'ok',
-  )
-
-export const usePageTooltip = (context: TranslationContext, pageId: string | undefined): string =>
-  useSyncExternalStore(
-    diagnosticsStore.subscribe,
-    () => diagnosticsStore.pageTooltip(context, pageId),
-    () => '',
-  )
-
-export const useDiagnostics = (): Diagnostics | undefined =>
-  useSyncExternalStore(
-    diagnosticsStore.subscribe,
-    diagnosticsStore.getDiagnostics,
-    () => undefined,
-  )
+/**
+ * The store for one form, found through the form's field dispatch function. Payload keeps that
+ * function stable for the life of a form, and a document drawer has its own. The banner and the
+ * row labels are siblings in the tree, so they meet through this key and not through a provider.
+ */
+export const diagnosticsStoreFor = (formKey: object): DiagnosticsStore => {
+  let store = stores.get(formKey)
+  if (!store) {
+    store = createDiagnosticsStore()
+    stores.set(formKey, store)
+  }
+  return store
+}

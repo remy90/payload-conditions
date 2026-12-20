@@ -374,7 +374,9 @@ describe('reachability errors', () => {
     const errors = issueErrors(data, issues)
     expect(errors).toHaveLength(1)
     expect(errors[0].path).toBe('pages.0.conditionGroups')
-    expect(errors[0].message).toBe('Conflicts on "rootq" across Page 1. Also blocks 20 later pages.')
+    expect(errors[0].message).toBe(
+      'Conflicts on "rootq" within this page. Also blocks 20 later pages.',
+    )
   })
 
   it('attaches impossibleEmpty to the condition operator', () => {
@@ -386,11 +388,15 @@ describe('reachability errors', () => {
       answerId: undefined,
     }
     const errors = issueErrors(data, [
-      cause({ kind: 'impossibleEmpty', questionId: 'rootq', groupId: 'g', conditionId: 'c' }, 'root', {
-        questionId: 'rootq',
-        groupId: 'g',
-        conditionId: 'c',
-      }),
+      cause(
+        { kind: 'impossibleEmpty', questionId: 'rootq', groupId: 'g', conditionId: 'c' },
+        'root',
+        {
+          questionId: 'rootq',
+          groupId: 'g',
+          conditionId: 'c',
+        },
+      ),
     ])
     expect(errors).toEqual([
       expect.objectContaining({
@@ -410,10 +416,14 @@ describe('reachability errors', () => {
     }
     expect(
       issueErrors(data, [
-        cause({ kind: 'impossibleEmpty', questionId: 'rootq', groupId: 'g', conditionId: 'c' }, 'root', {
-          groupId: 'g',
-          conditionId: 'c',
-        }),
+        cause(
+          { kind: 'impossibleEmpty', questionId: 'rootq', groupId: 'g', conditionId: 'c' },
+          'root',
+          {
+            groupId: 'g',
+            conditionId: 'c',
+          },
+        ),
       ]),
     ).toEqual([])
   })
@@ -434,7 +444,10 @@ describe('reachability errors', () => {
   it('excludes every option message on the condition groups', () => {
     expect(
       issueErrors(cascadeDocument(0), [
-        cause({ kind: 'allOptionsExcluded', questionId: 'rootq', conflictingPageIds: ['root'] }, 'root'),
+        cause(
+          { kind: 'allOptionsExcluded', questionId: 'rootq', conflictingPageIds: ['root'] },
+          'root',
+        ),
       ]),
     ).toEqual([
       expect.objectContaining({

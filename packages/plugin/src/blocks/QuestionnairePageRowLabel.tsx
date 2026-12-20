@@ -3,28 +3,20 @@
 import type { ComponentProps } from 'react'
 import type { BlockRowLabelClientComponent } from 'payload'
 import { SectionTitle, useConfig, useFormFields, useRowLabel, useTranslation } from '@payloadcms/ui'
-import { usePageStatus, usePageTooltip } from '../condition/diagnostics.js'
+import { decodePageStatus } from '../condition/diagnostics.js'
+import { usePageStatus, usePageTooltip } from '../condition/diagnosticsHooks.js'
 import { rowString } from '../condition/formIndex.js'
 import { rowCount } from '../condition/formState.js'
-import { pageListMessage, pageStatusMessage, type PageStatus } from '../condition/issueMessages.js'
+import { pageListMessage, pageStatusMessage } from '../condition/issueMessages.js'
 import { dependentPagesFrom, pageDependentsFingerprint } from '../condition/selectors.js'
 import { showBlockName } from './blockName.js'
 import { translate } from '../translations/index.js'
 
-const statusPill = (
-  status: string,
-): { status: PageStatus; color: string } | undefined => {
-  if (status === 'root')
-    return { status: { kind: 'unreachable' }, color: 'var(--theme-error-500)' }
-  if (status === 'incomplete')
-    return { status: { kind: 'incomplete' }, color: 'var(--theme-warning-500)' }
-  if (status.startsWith('blocked:'))
-    return {
-      status: { kind: 'blocked', page: Number(status.slice('blocked:'.length)) },
-      color: 'var(--theme-warning-500)',
-    }
-  return undefined
-}
+const pillColors = {
+  unreachable: 'var(--theme-error-500)',
+  blocked: 'var(--theme-warning-500)',
+  incomplete: 'var(--theme-warning-500)',
+} as const
 
 type BlockRowLabelClientProps = ComponentProps<BlockRowLabelClientComponent>
 
@@ -51,7 +43,7 @@ export const QuestionnairePageRowLabel = ({
   )
   const titleError = useFormFields(([fields]) => fields[`${path}.blockName`]?.errorMessage)
 
-  const pill = statusPill(status)
+  const pill = decodePageStatus(status)
 
   return (
     <>
@@ -72,9 +64,9 @@ export const QuestionnairePageRowLabel = ({
         <span
           data-status={status}
           title={tooltip}
-          style={{ flexShrink: 0, whiteSpace: 'nowrap', color: pill.color }}
+          style={{ flexShrink: 0, whiteSpace: 'nowrap', color: pillColors[pill.kind] }}
         >
-          {`⚠️ ${pageStatusMessage({ t }, pill.status)}`}
+          {`⚠️ ${pageStatusMessage({ t }, pill)}`}
         </span>
       )}
       <span

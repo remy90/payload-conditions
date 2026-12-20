@@ -9,6 +9,7 @@ type Store = {
   listeners: Set<() => void>
 }
 const store: Store = { fields: {}, listeners: new Set() }
+const dispatch = {}
 const renders = new Map<string, number>()
 const shown = new Map<string, unknown>()
 const labelRenders = { n: 0 }
@@ -25,7 +26,7 @@ const setFields = (update: (fields: FormState) => FormState) => {
 
 vi.mock('@payloadcms/ui', () => ({
   // Mirrors use-context-selector: re-render only when the selected value changes by Object.is.
-  useFormFields: (selector: (state: [FormState]) => unknown) => {
+  useFormFields: (selector: (state: [FormState, object]) => unknown) => {
     const subscribe = (listener: () => void) => {
       store.listeners.add(listener)
       return () => store.listeners.delete(listener)
@@ -33,7 +34,7 @@ vi.mock('@payloadcms/ui', () => ({
     let last: { fields: FormState; selected: unknown } | undefined
     return useSyncExternalStore(subscribe, () => {
       if (last?.fields === store.fields) return last.selected
-      const selected = selector([store.fields])
+      const selected = selector([store.fields, dispatch])
       last = { fields: store.fields, selected }
       return selected
     })
@@ -241,7 +242,11 @@ describe('row label badges subscribe to their own data', () => {
     const page = render(<QuestionnairePageRowLabel {...pageProps} />)
     const pageText = () => page.container.textContent
     const pageRenders = labelRenders.n
-    rowLabel.current = { path: 'pages.0.questions.0', rowNumber: 0, data: { id: 'q1', label: 'Pick one' } }
+    rowLabel.current = {
+      path: 'pages.0.questions.0',
+      rowNumber: 0,
+      data: { id: 'q1', label: 'Pick one' },
+    }
     const question = render(<QuestionRowLabel />)
     return { pageText, questionText: () => question.container.textContent, pageRenders }
   }

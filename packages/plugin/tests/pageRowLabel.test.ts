@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   status: 'ok',
   tooltip: '',
 }))
-vi.mock('../src/condition/diagnostics.js', () => ({
+vi.mock('../src/condition/diagnosticsHooks.js', () => ({
   usePageStatus: () => state.status,
   usePageTooltip: () => state.tooltip,
 }))

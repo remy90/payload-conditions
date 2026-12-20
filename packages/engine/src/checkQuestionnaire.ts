@@ -3,6 +3,17 @@ import { labelKey } from './labelKey.js'
 import { buildFormulas, unreachablePages, type SourceQuestion } from './reachability.js'
 import type { Questionnaire, QuestionnaireIssue, UnreachableCause } from './types.js'
 
+const conditionLocation = ({
+  groupId,
+  conditionId,
+}: {
+  groupId?: string
+  conditionId?: string
+}) => ({
+  ...(groupId === undefined ? {} : { groupId }),
+  ...(conditionId === undefined ? {} : { conditionId }),
+})
+
 export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireIssue[] {
   const issues: QuestionnaireIssue[] = []
   if (!questionnaire.pages.length) issues.push({ code: 'noPages', message: 'Add a page.' })
@@ -88,7 +99,9 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
   const unreachable = unreachablePages(formulas)
   const causes = new Map<number, UnreachableCause>()
   const pageIds = (positions: Iterable<number>) =>
-    [...new Set(positions)].sort((a, b) => a - b).map((position) => questionnaire.pages[position].id)
+    [...new Set(positions)]
+      .sort((a, b) => a - b)
+      .map((position) => questionnaire.pages[position].id)
   // Blocked pages come after the pages that block them, so their roots are already known.
   const rootPositions = new Map<number, number[]>()
   for (const [position, failures] of unreachable) {
@@ -102,10 +115,7 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
       cause = {
         kind: 'impossibleEmpty',
         questionId: impossible.atom.questionId,
-        ...(impossible.atom.groupId === undefined ? {} : { groupId: impossible.atom.groupId }),
-        ...(impossible.atom.conditionId === undefined
-          ? {}
-          : { conditionId: impossible.atom.conditionId }),
+        ...conditionLocation(impossible.atom),
       }
     else if (excluded)
       cause = {
@@ -140,8 +150,7 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
     if (cause.kind !== 'impossibleEmpty') return { cause }
     return {
       questionId: cause.questionId,
-      ...(cause.groupId === undefined ? {} : { groupId: cause.groupId }),
-      ...(cause.conditionId === undefined ? {} : { conditionId: cause.conditionId }),
+      ...conditionLocation(cause),
       cause,
     }
   }
