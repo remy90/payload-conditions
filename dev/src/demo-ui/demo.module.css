@@ -393,6 +393,20 @@
 .rule p {
   margin: 5px 0;
 }
+.jump {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid #ffffff40;
+  border-radius: 999px;
+  background: transparent;
+  color: #d2eab6;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.jump:hover {
+  background: #ffffff18;
+}
 .group {
   border-left: 1px solid #ffffff28;
   padding-left: 12px;

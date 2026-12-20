@@ -11,6 +11,7 @@ import { useQuestionnaire } from '@remy90/payload-conditions-engine/react'
 import {
   answerLabels,
   explainPages,
+  findPathToPage,
   type Question,
   type AnswerIssue,
 } from '@remy90/payload-conditions-engine'
@@ -123,6 +124,17 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
   )
   const explain = useMemo(() => explainPages(questionnaire), [questionnaire])
   const explanations = explain(receiver.answers)
+  const paths = useMemo(
+    () =>
+      new Map(
+        questionnaire.pages.map((page) => [
+          page.id,
+          findPathToPage(questionnaire, page.id, { fillRequired: true }),
+        ]),
+      ),
+    [questionnaire],
+  )
+  const [jumpTarget, setJumpTarget] = useState<string>()
   const summary = answerLabels(questionnaire, receiver.answers)
   const [viewportRef, embla] = useEmblaCarousel({ watchDrag: false, loop: false, duration: 28 }, [
     AutoHeight(),
@@ -167,6 +179,22 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
       headingRef.current?.focus({ preventScroll: true })
     previousQuestionnaire.current = questionnaire
   }, [embla, selectedIndex, questionnaire])
+
+  const jumpTo = (pageId: string) => {
+    const path = paths.get(pageId)
+    if (!path) return
+    receiver.restart()
+    for (const [questionId, values] of path) receiver.setAnswer(questionId, values)
+    setJumpTarget(pageId)
+  }
+
+  useEffect(() => {
+    // The hook has no "go to page" call, so step forward until the target is current.
+    if (!jumpTarget) return
+    if (receiver.currentPage?.id === jumpTarget || receiver.finished) setJumpTarget(undefined)
+    else if (receiver.visiblePages.some((page) => page.id === jumpTarget)) receiver.next()
+    else setJumpTarget(undefined)
+  })
 
   return (
     <main className={styles.app} data-theme={theme}>
@@ -319,6 +347,15 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
                     {page.pass ? '✓' : '×'}
                   </span>{' '}
                   {labels.get(page.id)}
+                  {paths.get(page.id) && (
+                    <button
+                      type="button"
+                      className={styles.jump}
+                      onClick={() => jumpTo(page.id)}
+                    >
+                      Jump here
+                    </button>
+                  )}
                   {!!page.groups.length && (
                     <small>
                       {' '}
