@@ -1,5 +1,5 @@
 import type { QuestionnaireIssue } from '@remy90/payload-conditions-engine'
-import { translate, type TranslationContext } from '../translations/index.js'
+import { translate, type TranslationContext, type TranslationKey } from '../translations/index.js'
 
 /** Label lookups for reachability messages. Built once per document, keyed by stored ID. */
 export type IssueLabels = {
@@ -50,7 +50,7 @@ export const reachabilityMessage = (
   const questionLabel = (questionId: string) => labels.questions.get(questionId)?.label ?? questionId
   let message: string
   if (issue.code !== 'unreachablePage') {
-    message = translate(context, issue.code)
+    message = translate(context, issue.code as TranslationKey)
   } else if (cause?.kind === 'conflict') {
     message = translate(context, 'unreachableConflict', {
       question: questionLabel(cause.questionId),
