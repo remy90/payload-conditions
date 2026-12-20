@@ -11,6 +11,7 @@ import {
   issueMessage,
   type IssueLabels,
 } from '../src/condition/issueMessages.js'
+import { translate } from '../src/translations/index.js'
 
 const labels: IssueLabels = {
   questions: new Map([
@@ -28,6 +29,17 @@ const issue = (partial: Partial<QuestionnaireIssue>): QuestionnaireIssue => ({
   message: '',
   pageId: 'p5',
   ...partial,
+})
+
+describe('issueMessage fallbacks', () => {
+  it('keeps the engine message for a code with no translation', () => {
+    expect(issueMessage({}, issue({ code: 'emptyPage', message: 'Page is empty' }), labels)).toBe(
+      'Page is empty',
+    )
+  })
+  it('uses the unreachablePage text for an unreachablePage issue without a cause', () => {
+    expect(issueMessage({}, issue({}), labels)).toBe(translate({}, 'unreachablePage'))
+  })
 })
 
 describe('pageListMessage', () => {

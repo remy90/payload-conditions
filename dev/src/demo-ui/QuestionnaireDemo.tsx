@@ -136,6 +136,7 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
     [questionnaire],
   )
   const [jumpTarget, setJumpTarget] = useState<string>()
+  const [noPathPageId, setNoPathPageId] = useState<string>()
   const summary = answerLabels(questionnaire, receiver.answers)
   const [viewportRef, embla] = useEmblaCarousel({ watchDrag: false, loop: false, duration: 28 }, [
     AutoHeight(),
@@ -183,7 +184,11 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
 
   const jumpTo = (pageId: string) => {
     const path = findPathToPage(questionnaire, pageId, { fillRequired: true })
-    if (!path) return
+    if (!path) {
+      setNoPathPageId(pageId)
+      return
+    }
+    setNoPathPageId(undefined)
     receiver.restart()
     for (const [questionId, values] of path) receiver.setAnswer(questionId, values)
     setJumpTarget(pageId)
@@ -352,6 +357,12 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
                     <button type="button" className={styles.jump} onClick={() => jumpTo(page.id)}>
                       Jump here
                     </button>
+                  )}
+                  {noPathPageId === page.id && (
+                    <small className={styles.issue} role="status">
+                      {' '}
+                      No path found within the solver limit
+                    </small>
                   )}
                   {!!page.groups.length && (
                     <small>

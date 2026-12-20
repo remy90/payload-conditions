@@ -156,8 +156,11 @@ export const issueMessage = (
       upstream === undefined
         ? translate(context, 'unreachablePage')
         : translate(context, 'unreachableBlockedBy', { page: pageNumberOf(labels, upstream) })
-  } else {
+  } else if (issue.code === 'unreachablePage') {
     message = translate(context, 'unreachablePage')
+  } else {
+    // Codes reported by field validators never get here from the hooks or banner; keep the engine text.
+    message = issue.message
   }
   return blockedPageCount > 0
     ? `${message} ${alsoBlocksMessage(context, blockedPageCount)}`
