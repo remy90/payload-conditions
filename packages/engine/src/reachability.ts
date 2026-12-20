@@ -61,6 +61,10 @@ function contradicts(condition: Condition, constraints: Map<string, Constraints>
 export type Atom = {
   children?: undefined
   source: number
+  /** The page whose condition defined this atom. */
+  ownerPage: number
+  groupId?: string
+  conditionId?: string
   questionId: string
   answerId: string
   positive: boolean
@@ -74,64 +78,107 @@ export type Atom = {
 export type Formula = Atom | { all: boolean; children: Formula[] }
 /** A number is a page position whose own formula must hold. */
 type Goals = { goal: Formula | number; next: Goals | undefined }
+/** Why one branch of the search failed. Pages are positions. */
+export type Failure =
+  | { kind: 'blocked'; page: number }
+  | { kind: 'impossibleEmpty'; atom: Atom }
+  | { kind: 'allOptionsExcluded'; questionId: string; pages: number[] }
+  | { kind: 'conflict'; questionId: string; pages: number[] }
+/** Each constraint remembers the page that added it. */
+type Constraint<Key> = Map<Key, number>
 type Store = {
   pages: Set<number>
   states: Map<
     string,
-    { positive: Set<string>; negative: Set<string>; answered: Set<true>; empty: Set<true> }
+    {
+      positive: Constraint<string>
+      negative: Constraint<string>
+      answered: Constraint<true>
+      empty: Constraint<true>
+    }
   >
   /** Alternating sets and the values added to them, for undoing a failed branch. */
   trail: unknown[]
+  /** When set, every failed branch is recorded here. */
+  failures?: Failure[]
 }
-const newStore = (): Store => ({ pages: new Set(), states: new Map(), trail: [] })
+const newStore = (failures?: Failure[]): Store => ({
+  pages: new Set(),
+  states: new Map(),
+  trail: [],
+  ...(failures ? { failures } : {}),
+})
 
 function undo(store: Store, length: number) {
   const { trail } = store
   while (trail.length > length) {
     const value = trail.pop()
-    ;(trail.pop() as Set<unknown>).delete(value)
+    ;(trail.pop() as Constraint<unknown>).delete(value)
   }
 }
 
+const firstOwner = (constraint: Constraint<unknown>) => constraint.values().next().value as number
+
 function constrain(atom: Atom, store: Store): boolean {
-  if (atom.impossible) return false
+  const { failures } = store
+  if (atom.impossible) {
+    failures?.push({ kind: 'impossibleEmpty', atom })
+    return false
+  }
   let state = store.states.get(atom.questionId)
   if (!state) {
-    state = { positive: new Set(), negative: new Set(), answered: new Set(), empty: new Set() }
+    state = { positive: new Map(), negative: new Map(), answered: new Map(), empty: new Map() }
     store.states.set(atom.questionId, state)
   }
   const { positive, negative, answered, empty } = state
+  const conflict = (owner: number) => {
+    failures?.push({
+      kind: 'conflict',
+      questionId: atom.questionId,
+      pages: [owner, atom.ownerPage],
+    })
+    return false
+  }
   if (atom.unary === 'empty') {
     // Every other condition on the question needs an answer.
-    if (answered.size || positive.size || negative.size) return false
+    if (answered.size) return conflict(firstOwner(answered))
+    if (positive.size) return conflict(firstOwner(positive))
+    if (negative.size) return conflict(firstOwner(negative))
     if (!empty.size) {
-      empty.add(true)
+      empty.set(true, atom.ownerPage)
       store.trail.push(empty, true)
     }
     return true
   }
-  if (empty.size) return false
+  if (empty.size) return conflict(firstOwner(empty))
   if (atom.unary === 'answered') {
     if (!answered.size) {
-      answered.add(true)
+      answered.set(true, atom.ownerPage)
       store.trail.push(answered, true)
     }
     return true
   }
   const answer = atom.answerId
   if (atom.positive) {
-    if (negative.has(answer)) return false
+    if (negative.has(answer)) return conflict(negative.get(answer) as number)
     if (positive.has(answer)) return true
-    if (atom.single && positive.size) return false
-    positive.add(answer)
+    if (atom.single && positive.size) return conflict(firstOwner(positive))
+    positive.set(answer, atom.ownerPage)
     store.trail.push(positive, answer)
     return true
   }
-  if (positive.has(answer)) return false
+  if (positive.has(answer)) return conflict(positive.get(answer) as number)
   if (negative.has(answer)) return true
   // Any condition needs an answer, so excluding every option leaves none to give.
-  if (!positive.size && negative.size + 1 >= atom.optionCount) return false
-  negative.add(answer)
+  if (!positive.size && negative.size + 1 >= atom.optionCount) {
+    failures?.push({
+      kind: 'allOptionsExcluded',
+      questionId: atom.questionId,
+      pages: [...negative.values(), atom.ownerPage],
+    })
+    return false
+  }
+  negative.set(answer, atom.ownerPage)
   store.trail.push(negative, answer)
   return true
 }
@@ -143,10 +190,12 @@ const totalLimit = 5_000_000
  * Finds pages that no set of answers can make visible. A condition matches only while its
  * source page is visible, so each page inherits the conditions of the pages it reads from.
  * The search backtracks over `any` alternatives and is exact within its step limits; a page
- * whose search runs out of steps is left unreported.
+ * whose search runs out of steps is left unreported. Each unreachable page comes with the
+ * failures recorded while its branches were tried, in the order they happened.
  */
-export function unreachablePages(formulas: (Formula | undefined)[]): number[] {
+export function unreachablePages(formulas: (Formula | undefined)[]): Map<number, Failure[]> {
   const unreachable = new Set<number>()
+  const failuresByPage = new Map<number, Failure[]>()
   let steps = 0
 
   function search(position: number, store: Store): boolean | undefined {
@@ -173,6 +222,7 @@ export function unreachablePages(formulas: (Formula | undefined)[]): number[] {
       } else if (goal.children === undefined) {
         // An empty question may sit on a hidden page, so is_empty does not need its page shown.
         const shown = goal.unary === 'empty' || !unreachable.has(goal.source)
+        if (!shown) store.failures?.push({ kind: 'blocked', page: goal.source })
         possible = shown && constrain(goal, store)
         if (possible && goal.unary !== 'empty') goals = { goal: goal.source, next: goals }
       } else if (goal.all) {
@@ -202,9 +252,15 @@ export function unreachablePages(formulas: (Formula | undefined)[]): number[] {
   const shared = newStore()
   formulas.forEach((formula, position) => {
     if (!formula || search(position, shared)) return
-    if (search(position, newStore()) === false) unreachable.add(position)
+    // This search already runs for every page that reaches it. It also keeps the reasons
+    // its branches failed, so a page that turns out unreachable can be explained.
+    const failures: Failure[] = []
+    if (search(position, newStore(failures)) === false) {
+      unreachable.add(position)
+      failuresByPage.set(position, failures)
+    }
   })
-  return [...unreachable]
+  return failuresByPage
 }
 
 /**
@@ -290,6 +346,9 @@ export function buildFormulas(
         if (valid)
           atoms.push({
             source: source.pagePosition,
+            ownerPage: pagePosition,
+            ...(group.id === undefined ? {} : { groupId: group.id }),
+            ...(condition.id === undefined ? {} : { conditionId: condition.id }),
             questionId: condition.questionId,
             answerId: condition.answerId ?? '',
             ...(condition.operator === 'is_answered' ? { unary: 'answered' as const } : {}),

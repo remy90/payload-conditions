@@ -307,8 +307,8 @@ describe('questionnaire checks', () => {
     )
     const issues = checkQuestionnaire(q).filter((issue) => issue.code === 'unreachablePage')
     expect(issues).toEqual([
-      { code: 'unreachablePage', pageId: 'B', message: expect.any(String) },
-      { code: 'unreachablePage', pageId: 'C', message: expect.any(String) },
+      { code: 'unreachablePage', pageId: 'B', message: expect.any(String), cause: expect.anything() },
+      { code: 'unreachablePage', pageId: 'C', message: expect.any(String), cause: expect.anything() },
     ])
   })
 
@@ -381,7 +381,7 @@ describe('questionnaire checks', () => {
     q.pages[1].conditionGroups[0].conditions = [not('a', 'yes')]
     q.pages.push(page('C', [text('c')], [condition('b', 'b_yes'), condition('a')]))
     expect(checkQuestionnaire(q)).toEqual([
-      { code: 'unreachablePage', pageId: 'C', message: expect.any(String) },
+      { code: 'unreachablePage', pageId: 'C', message: expect.any(String), cause: expect.anything() },
     ])
     q.pages[2].conditionGroups[0].conditions[1] = condition('a', 'no')
     expect(checkQuestionnaire(q)).toEqual([])

@@ -1,7 +1,7 @@
 import { optionsOf } from './answerValues.js'
 import { labelKey } from './labelKey.js'
 import { buildFormulas, unreachablePages, type SourceQuestion } from './reachability.js'
-import type { Questionnaire, QuestionnaireIssue } from './types.js'
+import type { Questionnaire, QuestionnaireIssue, UnreachableCause } from './types.js'
 
 export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireIssue[] {
   const issues: QuestionnaireIssue[] = []
@@ -82,11 +82,75 @@ export function checkQuestionnaire(questionnaire: Questionnaire): QuestionnaireI
     }
   }
   const formulas = buildFormulas(questionnaire, sources, issues)
-  for (const position of unreachablePages(formulas))
+  const contradictoryPages = new Set(
+    issues.filter((issue) => issue.code === 'contradiction').map((issue) => issue.pageId),
+  )
+  const unreachable = unreachablePages(formulas)
+  const causes = new Map<number, UnreachableCause>()
+  const pageIds = (positions: Iterable<number>) =>
+    [...new Set(positions)].sort((a, b) => a - b).map((position) => questionnaire.pages[position].id)
+  // Blocked pages come after the pages that block them, so their roots are already known.
+  const rootPositions = new Map<number, number[]>()
+  for (const [position, failures] of unreachable) {
+    const page = questionnaire.pages[position]
+    const impossible = failures.find((failure) => failure.kind === 'impossibleEmpty')
+    const excluded = failures.find((failure) => failure.kind === 'allOptionsExcluded')
+    const conflict = failures.find((failure) => failure.kind === 'conflict')
+    let cause: UnreachableCause | undefined
+    if (page.match === 'all' && contradictoryPages.has(page.id)) cause = { kind: 'contradiction' }
+    else if (impossible)
+      cause = {
+        kind: 'impossibleEmpty',
+        questionId: impossible.atom.questionId,
+        ...(impossible.atom.groupId === undefined ? {} : { groupId: impossible.atom.groupId }),
+        ...(impossible.atom.conditionId === undefined
+          ? {}
+          : { conditionId: impossible.atom.conditionId }),
+      }
+    else if (excluded)
+      cause = {
+        kind: 'allOptionsExcluded',
+        questionId: excluded.questionId,
+        conflictingPageIds: pageIds(excluded.pages),
+      }
+    else if (conflict)
+      cause = {
+        kind: 'conflict',
+        questionId: conflict.questionId,
+        conflictingPageIds: pageIds(conflict.pages),
+      }
+    else {
+      const blocking = new Set(
+        failures.flatMap((failure) => (failure.kind === 'blocked' ? [failure.page] : [])),
+      )
+      if (blocking.size) {
+        const roots = [...blocking].flatMap((blocker) => rootPositions.get(blocker) ?? [blocker])
+        rootPositions.set(position, [...new Set(roots)])
+        cause = {
+          kind: 'blockedByPage',
+          blockingPageIds: pageIds(blocking),
+          rootPageIds: pageIds(roots),
+        }
+      }
+    }
+    if (cause) causes.set(position, cause)
+  }
+  const locate = (cause: UnreachableCause | undefined) => {
+    if (!cause) return {}
+    if (cause.kind !== 'impossibleEmpty') return { cause }
+    return {
+      questionId: cause.questionId,
+      ...(cause.groupId === undefined ? {} : { groupId: cause.groupId }),
+      ...(cause.conditionId === undefined ? {} : { conditionId: cause.conditionId }),
+      cause,
+    }
+  }
+  for (const position of [...unreachable.keys()])
     issues.push({
       code: 'unreachablePage',
       message: 'This page can never become visible.',
       pageId: questionnaire.pages[position].id,
+      ...locate(causes.get(position)),
     })
   return issues
 }
