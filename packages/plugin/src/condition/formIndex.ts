@@ -28,7 +28,7 @@ type Index = {
 const indexes = new WeakMap<FormState, Index>()
 const empty: QuestionChoices = { options: [], labelled: [] }
 
-const rowString = (
+export const rowString = (
   fields: FormState,
   parent: string,
   row: number,
