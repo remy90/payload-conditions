@@ -15,7 +15,13 @@ import {
 import type { FormState } from 'payload'
 import { rowCount, stringValue } from './formState.js'
 import { rowString } from './formIndex.js'
-import type { IssueLabels } from './issueMessages.js'
+import {
+  pageListMessage,
+  pageStatusMessage,
+  reachabilityMessage,
+  type IssueLabels,
+} from './issueMessages.js'
+import { translate, type TranslationContext } from '../translations/index.js'
 
 const blocksField = 'pages'
 const debounceMs = 250
@@ -247,6 +253,22 @@ export const createDiagnosticsStore = () => {
     /** `'ok' | 'root' | 'incomplete' | 'blocked:<root page number>'` */
     pageStatus: (pageId: string | undefined): string =>
       pageId === undefined ? 'ok' : (statuses.get(pageId) ?? 'ok'),
+    /** The tooltip text for a page's status pill. `''` when the page is healthy. */
+    pageTooltip(context: TranslationContext, pageId: string | undefined): string {
+      const status = this.pageStatus(pageId)
+      if (!diagnostics || pageId === undefined || status === 'ok') return ''
+      if (status === 'root') {
+        const root = diagnostics.roots.find((candidate) => candidate.pageId === pageId)
+        return root
+          ? reachabilityMessage(context, root.issue, diagnostics.labels, root.blockedPageIds.length)
+          : ''
+      }
+      if (status === 'incomplete') {
+        const count = diagnostics.incomplete.find((page) => page.pageId === pageId)?.count ?? 0
+        return translate(context, 'incompleteConditionCount', { count })
+      }
+      return pageStatusMessage(context, { kind: 'blocked', page: Number(status.slice(8)) })
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => listeners.delete(listener)
@@ -261,6 +283,13 @@ export const usePageStatus = (pageId: string | undefined): string =>
     diagnosticsStore.subscribe,
     () => diagnosticsStore.pageStatus(pageId),
     () => 'ok',
+  )
+
+export const usePageTooltip = (context: TranslationContext, pageId: string | undefined): string =>
+  useSyncExternalStore(
+    diagnosticsStore.subscribe,
+    () => diagnosticsStore.pageTooltip(context, pageId),
+    () => '',
   )
 
 export const useDiagnostics = (): Diagnostics | undefined =>
