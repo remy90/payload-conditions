@@ -4,6 +4,11 @@ import { en } from './languages/en.js'
 const pluralKeys = {
   questionCount: ['questionCount_one', 'questionCount_other'],
   groupCount: ['groupCount_one', 'groupCount_other'],
+  alsoBlocksPages: ['alsoBlocksPages_one', 'alsoBlocksPages_other'],
+  logicIssueCount: ['logicIssueCount_one', 'logicIssueCount_other'],
+  blockingPagesCount: ['blockingPagesCount_one', 'blockingPagesCount_other'],
+  incompleteConditionCount: ['incompleteConditionCount_one', 'incompleteConditionCount_other'],
+  usedByPages: ['usedByPages_one', 'usedByPages_other'],
 } as const
 
 type EnglishKey = keyof (typeof en)['plugin-questionnaire']
