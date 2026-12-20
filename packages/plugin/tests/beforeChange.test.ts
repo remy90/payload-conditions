@@ -375,7 +375,7 @@ describe('reachability errors', () => {
     expect(errors).toHaveLength(1)
     expect(errors[0].path).toBe('pages.0.conditionGroups')
     expect(errors[0].message).toBe(
-      'Conflicts on "rootq" across Page 1. Also blocks 20 later pages.',
+      'Conflicts on "rootq" within this page. Also blocks 20 later pages.',
     )
   })
 

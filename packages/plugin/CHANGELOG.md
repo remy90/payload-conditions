@@ -15,6 +15,8 @@ Depends on engine `^0.5.0` through `workspace:^`.
 - Publish errors name the root cause once. Pages that are unreachable only because of an earlier page are folded into the root error ("Also blocks N later pages."), and a page whose group already has a `contradiction` gets no second error.
 - An `is_empty` condition that can never match now errors on that condition's operator. Conflicts and fully excluded options say which question and pages are involved.
 - A page with an unfinished condition shows as Incomplete, not Unreachable.
+- "Also blocks N later pages." appears once per root page, on its unreachable error. The banner lists the first two blocked pages under each root ("Blocks Page 3, Page 4, +18 more"). A conflict between two groups on one page now reads "within this page".
+- Each questionnaire edit view keeps its own logic diagnostics, so a document drawer no longer shares pills with the page behind it.
 - Jump to Page scrolls to and highlights the row. It does not expand a collapsed row.
 
 ## 0.4.0 - 2026-12-18

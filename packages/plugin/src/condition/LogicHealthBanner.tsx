@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useFormFields, useTranslation } from '@payloadcms/ui'
-import { diagnosticsStore, snapshotFingerprint, useDiagnostics } from './diagnostics.js'
-import { jumpToPageMessage, reachabilityMessage } from './issueMessages.js'
-import { translate } from '../translations/index.js'
-
-const blocksField = 'pages'
+import { blocksField, snapshotFingerprint } from './diagnostics.js'
+import { useDiagnostics, useDiagnosticsStore } from './diagnosticsHooks.js'
+import { blockedPagesMessage, issueMessage, jumpToPageMessage } from './issueMessages.js'
+import { translate, type TranslationContext } from '../translations/index.js'
 
 /** Payload gives each block row the id `pages-row-<index>`. */
 const jumpToPage = (pageNumber: number) => {
@@ -21,10 +20,33 @@ const jumpToPage = (pageNumber: number) => {
   }, 1500)
 }
 
+const BannerItem = ({
+  pageNumber,
+  text,
+  detail,
+  context,
+}: {
+  pageNumber: number
+  text: string
+  detail?: string
+  context: TranslationContext
+}) => (
+  <li style={{ display: 'flex', gap: 'var(--base)', alignItems: 'baseline' }}>
+    <span style={{ flex: 1 }}>
+      {`${translate(context, 'pageNumber', { number: pageNumber })}: ${text}`}
+      {detail && <small style={{ display: 'block' }}>{detail}</small>}
+    </span>
+    <button type="button" onClick={() => jumpToPage(pageNumber)}>
+      {jumpToPageMessage(context, pageNumber)}
+    </button>
+  </li>
+)
+
 export const LogicHealthBanner = () => {
   const { t } = useTranslation()
   const context = { t }
   const fingerprint = useFormFields(([fields]) => snapshotFingerprint(fields))
+  const diagnosticsStore = useDiagnosticsStore()
   const diagnostics = useDiagnostics()
   const [open, setOpen] = useState(false)
 
@@ -80,39 +102,25 @@ export const LogicHealthBanner = () => {
       {open && (
         <ul style={{ listStyle: 'none', margin: 'calc(var(--base) * 0.5) 0 0', padding: 0 }}>
           {diagnostics.roots.map(({ pageId, pageNumber, issue, blockedPageIds }, index) => (
-            <li
+            <BannerItem
               key={`${pageId}-${index}`}
-              style={{ display: 'flex', gap: 'var(--base)', alignItems: 'baseline' }}
-            >
-              <span style={{ flex: 1 }}>
-                {`${translate(context, 'pageNumber', { number: pageNumber })}: ${reachabilityMessage(
-                  context,
-                  issue,
-                  diagnostics.labels,
-                  blockedPageIds.length,
-                )}`}
-              </span>
-              <button type="button" onClick={() => jumpToPage(pageNumber)}>
-                {jumpToPageMessage(context, pageNumber)}
-              </button>
-            </li>
+              pageNumber={pageNumber}
+              text={issueMessage(context, issue, diagnostics.labels, blockedPageIds.length)}
+              detail={
+                blockedPageIds.length > 0
+                  ? blockedPagesMessage(context, diagnostics.labels, blockedPageIds)
+                  : undefined
+              }
+              context={context}
+            />
           ))}
           {diagnostics.incomplete.map(({ pageId, pageNumber, count }) => (
-            <li
+            <BannerItem
               key={`incomplete-${pageId}`}
-              style={{ display: 'flex', gap: 'var(--base)', alignItems: 'baseline' }}
-            >
-              <span style={{ flex: 1 }}>
-                {`${translate(context, 'pageNumber', { number: pageNumber })}: ${translate(
-                  context,
-                  'incompleteConditionCount',
-                  { count },
-                )}`}
-              </span>
-              <button type="button" onClick={() => jumpToPage(pageNumber)}>
-                {jumpToPageMessage(context, pageNumber)}
-              </button>
-            </li>
+              pageNumber={pageNumber}
+              text={translate(context, 'incompleteConditionCount', { count })}
+              context={context}
+            />
           ))}
         </ul>
       )}

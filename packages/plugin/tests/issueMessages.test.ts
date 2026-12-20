@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { QuestionnaireIssue } from '@remy90/payload-conditions-engine'
 import {
   alsoBlocksMessage,
+  blockedPagesMessage,
+  cascadeCarriers,
+  createIssueLabels,
   jumpToPageMessage,
   pageStatusMessage,
   pageListMessage,
-  reachabilityMessage,
+  issueMessage,
   type IssueLabels,
 } from '../src/condition/issueMessages.js'
 
@@ -40,10 +43,10 @@ describe('alsoBlocksMessage', () => {
   })
 })
 
-describe('reachabilityMessage', () => {
+describe('issueMessage', () => {
   it('describes a conflict with the question and pages', () => {
     expect(
-      reachabilityMessage(
+      issueMessage(
         {},
         issue({ cause: { kind: 'conflict', questionId: 'q1', conflictingPageIds: ['p5', 'p2'] } }),
         labels,
@@ -53,17 +56,13 @@ describe('reachabilityMessage', () => {
 
   it('describes an impossible empty condition', () => {
     expect(
-      reachabilityMessage(
-        {},
-        issue({ cause: { kind: 'impossibleEmpty', questionId: 'q3' } }),
-        labels,
-      ),
+      issueMessage({}, issue({ cause: { kind: 'impossibleEmpty', questionId: 'q3' } }), labels),
     ).toBe('Cannot match: "Budget" on Page 3 is always shown and required.')
   })
 
   it('describes excluded options', () => {
     expect(
-      reachabilityMessage(
+      issueMessage(
         {},
         issue({ cause: { kind: 'allOptionsExcluded', questionId: 'q1', conflictingPageIds: [] } }),
         labels,
@@ -73,7 +72,7 @@ describe('reachabilityMessage', () => {
 
   it('describes a blocked page by its immediate upstream page', () => {
     expect(
-      reachabilityMessage(
+      issueMessage(
         {},
         issue({ cause: { kind: 'blockedByPage', blockingPageIds: ['p2'], rootPageIds: ['p1'] } }),
         labels,
@@ -82,31 +81,31 @@ describe('reachabilityMessage', () => {
   })
 
   it('uses the plain messages for contradictions and issues without a cause', () => {
-    expect(reachabilityMessage({}, issue({ cause: { kind: 'contradiction' } }), labels)).toBe(
+    expect(issueMessage({}, issue({ cause: { kind: 'contradiction' } }), labels)).toBe(
       'This page can never become visible.',
     )
-    expect(reachabilityMessage({}, issue({}), labels)).toBe('This page can never become visible.')
-    expect(reachabilityMessage({}, issue({ code: 'contradiction' }), labels)).toBe(
+    expect(issueMessage({}, issue({}), labels)).toBe('This page can never become visible.')
+    expect(issueMessage({}, issue({ code: 'contradiction' }), labels)).toBe(
       'These conditions cannot all match.',
     )
   })
 
   it('appends the cascade suffix only when pages are blocked', () => {
     const conflict = issue({ cause: { kind: 'impossibleEmpty', questionId: 'q3' } })
-    expect(reachabilityMessage({}, conflict, labels, 0)).not.toContain('Also blocks')
-    expect(reachabilityMessage({}, conflict, labels, 3)).toBe(
+    expect(issueMessage({}, conflict, labels, 0)).not.toContain('Also blocks')
+    expect(issueMessage({}, conflict, labels, 3)).toBe(
       'Cannot match: "Budget" on Page 3 is always shown and required. Also blocks 3 later pages.',
     )
   })
 
   it('falls back to ids for unknown labels', () => {
     expect(
-      reachabilityMessage(
+      issueMessage(
         {},
         issue({ cause: { kind: 'conflict', questionId: 'zz', conflictingPageIds: ['pX'] } }),
         labels,
       ),
-    ).toBe('Conflicts on "zz" across Page pX.')
+    ).toBe('Conflicts on "zz" within this page.')
   })
 
   it('uses the request translator', () => {
@@ -128,4 +127,56 @@ describe('pageStatusMessage', () => {
 
 it('builds the jump label', () => {
   expect(jumpToPageMessage({}, 7)).toBe('Jump to Page 7')
+})
+
+describe('blockedPagesMessage', () => {
+  const many = new Map(
+    Array.from({ length: 20 }, (_, i) => [`b${i}`, { pageNumber: i + 3 }] as const),
+  )
+  const ids = [...many.keys()]
+  it('lists every page when there are two or fewer', () => {
+    expect(blockedPagesMessage({}, { ...labels, pages: many }, ids.slice(0, 2))).toBe(
+      'Blocks Page 3, Page 4',
+    )
+  })
+  it('summarises the rest', () => {
+    expect(blockedPagesMessage({}, { ...labels, pages: many }, ids)).toBe(
+      'Blocks Page 3, Page 4, +18 more',
+    )
+  })
+})
+
+describe('createIssueLabels', () => {
+  it('keeps the first page and question for a duplicate id', () => {
+    const { labels: built, addPage, addQuestion } = createIssueLabels()
+    addPage('p1', 1)
+    addPage('p1', 2)
+    addQuestion('q', 'First', 1)
+    addQuestion('q', 'Second', 2)
+    expect(built.pages.get('p1')?.pageNumber).toBe(1)
+    expect(built.questions.get('q')).toEqual({ label: 'First', pageNumber: 1 })
+  })
+})
+
+describe('conflict on one page', () => {
+  it('names the page once when two groups on it conflict', () => {
+    expect(
+      issueMessage(
+        {},
+        issue({ cause: { kind: 'conflict', questionId: 'q1', conflictingPageIds: ['p5', 'p5'] } }),
+        labels,
+      ),
+    ).toBe('Conflicts on "Are you travelling with children?" within this page.')
+  })
+})
+
+describe('cascadeCarriers', () => {
+  it('prefers the unreachablePage issue and otherwise the first contradiction', () => {
+    const first = issue({ code: 'contradiction', pageId: 'p5' })
+    const second = issue({ code: 'contradiction', pageId: 'p5' })
+    const unreachable = issue({ code: 'unreachablePage', pageId: 'p5' })
+    const cascades = new Map([['p5', ['p6']]])
+    expect([...cascadeCarriers([first, second], cascades).keys()]).toEqual([first])
+    expect([...cascadeCarriers([first, unreachable], cascades).keys()]).toEqual([unreachable])
+  })
 })

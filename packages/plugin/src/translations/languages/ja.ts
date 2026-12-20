@@ -76,10 +76,13 @@ export const ja = {
     unreachableBlockedBy:
       'ページ {{page}} が表示されることがないため、このページもブロックされています。',
     unreachableConflict: '{{pages}} で「{{question}}」の条件が競合しています。',
+    unreachableConflictSamePage: 'このページ内で「{{question}}」の条件が競合しています。',
     unreachableImpossibleEmpty:
       '一致できません: {{page}} ページの「{{question}}」は常に表示され、必須です。',
     unreachableAllOptionsExcluded: '「{{question}}」のすべての選択肢を除外しています。',
     alsoBlocksPages_other: '後続の {{count}} ページもブロックしています。',
+    blocksPages: '{{pages}} をブロック',
+    morePages: '他 {{count}} 件',
     logicIssueCount_other: 'ロジックの問題 {{count}} 件',
     blockingPagesCount_other: '他の {{count}} ページをブロック',
     incompleteConditionCount_other: '未完了の条件 {{count}} 件',
