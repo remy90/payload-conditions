@@ -10,6 +10,7 @@ import {
 import { useQuestionnaire } from '@remy90/payload-conditions-engine/react'
 import {
   answerLabels,
+  checkQuestionnaire,
   explainPages,
   findPathToPage,
   type Question,
@@ -124,13 +125,13 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
   )
   const explain = useMemo(() => explainPages(questionnaire), [questionnaire])
   const explanations = explain(receiver.answers)
-  const paths = useMemo(
+  // The fill-in path is computed when "Jump here" is clicked. Reachability comes from the check.
+  const unreachablePageIds = useMemo(
     () =>
-      new Map(
-        questionnaire.pages.map((page) => [
-          page.id,
-          findPathToPage(questionnaire, page.id, { fillRequired: true }),
-        ]),
+      new Set(
+        checkQuestionnaire(questionnaire).flatMap((issue) =>
+          issue.code === 'unreachablePage' && issue.pageId !== undefined ? [issue.pageId] : [],
+        ),
       ),
     [questionnaire],
   )
@@ -181,7 +182,7 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
   }, [embla, selectedIndex, questionnaire])
 
   const jumpTo = (pageId: string) => {
-    const path = paths.get(pageId)
+    const path = findPathToPage(questionnaire, pageId, { fillRequired: true })
     if (!path) return
     receiver.restart()
     for (const [questionId, values] of path) receiver.setAnswer(questionId, values)
@@ -347,7 +348,7 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
                     {page.pass ? '✓' : '×'}
                   </span>{' '}
                   {labels.get(page.id)}
-                  {paths.get(page.id) && (
+                  {!unreachablePageIds.has(page.id) && (
                     <button type="button" className={styles.jump} onClick={() => jumpTo(page.id)}>
                       Jump here
                     </button>
