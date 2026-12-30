@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { QuestionnaireIssue } from '@remy90/payload-conditions-engine'
 import { ValidationError, type CollectionBeforeChangeHook } from 'payload'
 import { questionnaireBeforeChange } from '../src/hooks/questionnaireBeforeChange.js'
 import { issueErrors } from '../src/hooks/issueErrors.js'
@@ -321,5 +322,187 @@ describe('unchanged saves', () => {
     } finally {
       spy.mockRestore()
     }
+  })
+})
+
+describe('reachability errors', () => {
+  type Condition = { id: string; questionId: string; operator: string; answerId?: string }
+  const page = (id: string, extra: { conditionGroups?: ReturnType<typeof group> } = {}) => ({
+    id,
+    blockType: 'page',
+    questions: [question(`${id}q`)],
+    conditionGroups: [] as ReturnType<typeof group>,
+    ...extra,
+  })
+  const group = (conditions: Condition[], match = 'all') => [{ id: 'g', match, conditions }]
+  const cascadeDocument = (downstream: number) => ({
+    title: 'Survey',
+    pages: [
+      page('root', {
+        conditionGroups: group([
+          { id: 'c', questionId: 'rootq', operator: 'equals', answerId: 'rootq-yes' },
+        ]),
+      }),
+      ...Array.from({ length: downstream }, (_, index) =>
+        page(`d${index}`, {
+          conditionGroups: group([
+            { id: 'c', questionId: 'rootq', operator: 'equals', answerId: 'rootq-yes' },
+          ]),
+        }),
+      ),
+    ],
+  })
+  const cause = (value: QuestionnaireIssue['cause'], pageId: string, rest = {}) => ({
+    code: 'unreachablePage' as const,
+    message: '',
+    pageId,
+    cause: value,
+    ...rest,
+  })
+
+  it('reports one error for a broken root and its 20 blocked pages', () => {
+    const data = cascadeDocument(20)
+    const issues: QuestionnaireIssue[] = [
+      cause({ kind: 'conflict', questionId: 'rootq', conflictingPageIds: ['root'] }, 'root'),
+      ...Array.from({ length: 20 }, (_, index) =>
+        cause(
+          { kind: 'blockedByPage', blockingPageIds: ['root'], rootPageIds: ['root'] },
+          `d${index}`,
+        ),
+      ),
+    ]
+    const errors = issueErrors(data, issues)
+    expect(errors).toHaveLength(1)
+    expect(errors[0].path).toBe('pages.0.conditionGroups')
+    expect(errors[0].message).toBe(
+      'Conflicts on "rootq" within this page. Also blocks 20 later pages.',
+    )
+  })
+
+  it('attaches impossibleEmpty to the condition operator', () => {
+    const data = cascadeDocument(0)
+    data.pages[0].conditionGroups[0].conditions[0] = {
+      id: 'c',
+      questionId: 'rootq',
+      operator: 'is_empty',
+      answerId: undefined,
+    }
+    const errors = issueErrors(data, [
+      cause(
+        { kind: 'impossibleEmpty', questionId: 'rootq', groupId: 'g', conditionId: 'c' },
+        'root',
+        {
+          questionId: 'rootq',
+          groupId: 'g',
+          conditionId: 'c',
+        },
+      ),
+    ])
+    expect(errors).toEqual([
+      expect.objectContaining({
+        path: 'pages.0.conditionGroups.0.conditions.0.operator',
+        message: 'Cannot match: "rootq" on Page 1 is always shown and required.',
+      }),
+    ])
+  })
+
+  it('skips impossibleEmpty when the condition row is incomplete', () => {
+    const data = cascadeDocument(0)
+    data.pages[0].conditionGroups[0].conditions[0] = {
+      id: 'c',
+      questionId: '' as never,
+      operator: 'is_empty',
+      answerId: undefined,
+    }
+    expect(
+      issueErrors(data, [
+        cause(
+          { kind: 'impossibleEmpty', questionId: 'rootq', groupId: 'g', conditionId: 'c' },
+          'root',
+          {
+            groupId: 'g',
+            conditionId: 'c',
+          },
+        ),
+      ]),
+    ).toEqual([])
+  })
+
+  it('names the conflicting question and pages for a cross-page conflict', () => {
+    const data = cascadeDocument(1)
+    const errors = issueErrors(data, [
+      cause({ kind: 'conflict', questionId: 'rootq', conflictingPageIds: ['d0', 'root'] }, 'd0'),
+    ])
+    expect(errors).toEqual([
+      expect.objectContaining({
+        path: 'pages.1.conditionGroups',
+        message: 'Conflicts on "rootq" across Page 1, Page 2.',
+      }),
+    ])
+  })
+
+  it('excludes every option message on the condition groups', () => {
+    expect(
+      issueErrors(cascadeDocument(0), [
+        cause(
+          { kind: 'allOptionsExcluded', questionId: 'rootq', conflictingPageIds: ['root'] },
+          'root',
+        ),
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        path: 'pages.0.conditionGroups',
+        message: 'Excludes every option of "rootq".',
+      }),
+    ])
+  })
+
+  it('does not repeat a contradiction as an unreachable page', () => {
+    const data = cascadeDocument(0)
+    const errors = issueErrors(data, [
+      { code: 'contradiction', message: '', pageId: 'root', groupId: 'g', conditionId: 'c' },
+      cause({ kind: 'contradiction' }, 'root'),
+    ])
+    expect(errors).toEqual([
+      expect.objectContaining({
+        path: 'pages.0.conditionGroups.0.conditions.0.operator',
+        message: 'These conditions cannot all match.',
+      }),
+    ])
+  })
+
+  it('adds the cascade suffix to the first contradiction error only', () => {
+    const data = cascadeDocument(2)
+    data.pages[0].conditionGroups[0].conditions.push({
+      id: 'c2',
+      questionId: 'rootq',
+      operator: 'equals',
+      answerId: 'rootq-no',
+    })
+    const blocked = (pageId: string) =>
+      cause({ kind: 'blockedByPage', blockingPageIds: ['root'], rootPageIds: ['root'] }, pageId)
+    const errors = issueErrors(data, [
+      { code: 'contradiction', message: '', pageId: 'root', groupId: 'g', conditionId: 'c' },
+      { code: 'contradiction', message: '', pageId: 'root', groupId: 'g', conditionId: 'c2' },
+      cause({ kind: 'contradiction' }, 'root'),
+      blocked('d0'),
+      blocked('d1'),
+    ])
+    expect(errors.map((error) => error.message)).toEqual([
+      'These conditions cannot all match. Also blocks 2 later pages.',
+      'These conditions cannot all match.',
+    ])
+  })
+
+  it('reports a blocked page with no reported root', () => {
+    const errors = issueErrors(cascadeDocument(1), [
+      cause({ kind: 'blockedByPage', blockingPageIds: ['root'], rootPageIds: ['root'] }, 'd0'),
+    ])
+    expect(errors).toEqual([
+      expect.objectContaining({
+        path: 'pages.1.conditionGroups',
+        message: 'Blocked because Page 1 can never become visible.',
+      }),
+    ])
   })
 })

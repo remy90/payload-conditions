@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 - 2026-12-20
+
+### Added
+
+- Add an optional `cause` to `QuestionnaireIssue` and export the `UnreachableCause` type. Each `unreachablePage` issue says why: `blockedByPage` (with `blockingPageIds` and `rootPageIds`), `conflict`, `allOptionsExcluded`, `impossibleEmpty` or `contradiction`. An `impossibleEmpty` issue also sets `questionId`, `groupId` and `conditionId`. The engine still emits one `unreachablePage` issue for every unreachable page.
+- Add `summarizeIssues(issues)` and the `IssueSummary` type. It returns the root issues and a map from each root page id to the later pages it blocks.
+- Add `findPathToPage(questionnaire, pageId, { fillRequired })`. It returns answers that make a page visible, or `undefined` for a missing or unreachable page. With `fillRequired`, required questions on earlier visible pages get an answer unless the path needs them empty.
+
+### Changed
+
+- The reachability search now records why each page failed during the same pass. Run time is about the same as 0.4.0.
+
 ## 0.4.0 - 2026-12-18
 
 ### Added

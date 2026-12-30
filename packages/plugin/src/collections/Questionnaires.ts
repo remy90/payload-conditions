@@ -20,6 +20,13 @@ export const createQuestionnairesCollection = ({
   fields: [
     textField('title', 'title', 200, true, localized),
     {
+      name: 'logicHealth',
+      type: 'ui',
+      admin: {
+        components: { Field: '@remy90/payload-conditions-plugin/client#LogicHealthBanner' },
+      },
+    },
+    {
       name: 'pages',
       type: 'blocks',
       blocks: [createQuestionnairePage({ localized })],

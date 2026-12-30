@@ -20,11 +20,15 @@ type PagesIndex = {
 }
 export type QuestionChoices = { options: OptionObject[]; labelled: boolean[] }
 type ConditionPath = { pages: PagesIndex; pageIndex: number; rowPath: string }
-type Index = { paths: Map<string, ConditionPath> }
+type Index = {
+  paths: Map<string, ConditionPath>
+  /** Sorted, unique 0-based page indices whose conditions reference each question ID. */
+  dependentsByQuestionId: Map<string, number[]>
+}
 const indexes = new WeakMap<FormState, Index>()
 const empty: QuestionChoices = { options: [], labelled: [] }
 
-const rowString = (
+export const rowString = (
   fields: FormState,
   parent: string,
   row: number,
@@ -126,6 +130,7 @@ export const formIndex = (fields: FormState): Index => {
   if (cached) return cached
   const pagesByRoot = new Map<string, PagesIndex>()
   const paths = new Map<string, ConditionPath>()
+  const dependentsByQuestionId = new Map<string, number[]>()
   for (const path of Object.keys(fields)) {
     const match =
       /^(.*)\.(\d+)\.conditionGroups\.\d+\.conditions\.\d+\.(?:questionId|operator|answerId)$/.exec(
@@ -142,8 +147,16 @@ export const formIndex = (fields: FormState): Index => {
     const context = { pages, pageIndex: Number(page), rowPath }
     for (const name of ['questionId', 'operator', 'answerId'])
       paths.set(`${rowPath}.${name}`, context)
+    const referenced = path.endsWith('.questionId') ? stringValue(fields, path) : undefined
+    if (referenced !== undefined) {
+      const pageIndex = Number(page)
+      const pagesList = dependentsByQuestionId.get(referenced)
+      if (!pagesList) dependentsByQuestionId.set(referenced, [pageIndex])
+      else if (!pagesList.includes(pageIndex)) pagesList.push(pageIndex)
+    }
   }
-  const index = { paths }
+  for (const list of dependentsByQuestionId.values()) list.sort((a, b) => a - b)
+  const index = { paths, dependentsByQuestionId }
   indexes.set(fields, index)
   return index
 }
@@ -171,4 +184,15 @@ export const selectedQuestion = (
   const selected = id === undefined ? stringValue(fields, `${context.rowPath}.questionId`) : id
   const question = selected ? context.pages.questions.get(selected) : undefined
   return question && question.pageIndex < context.pageIndex ? question : undefined
+}
+
+/** Question IDs of one page row, for example `pages.3`. */
+export const questionIdsOnPage = (fields: FormState, pagePath: string): string[] => {
+  const parent = `${pagePath}.questions`
+  const ids: string[] = []
+  for (let row = 0; row < rowCount(fields, parent); row++) {
+    const id = rowString(fields, parent, row, 'id')
+    if (id !== undefined) ids.push(id)
+  }
+  return ids
 }

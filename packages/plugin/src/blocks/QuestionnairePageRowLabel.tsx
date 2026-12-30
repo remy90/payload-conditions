@@ -3,9 +3,20 @@
 import type { ComponentProps } from 'react'
 import type { BlockRowLabelClientComponent } from 'payload'
 import { SectionTitle, useConfig, useFormFields, useRowLabel, useTranslation } from '@payloadcms/ui'
+import { decodePageStatus } from '../condition/diagnostics.js'
+import { usePageStatus, usePageTooltip } from '../condition/diagnosticsHooks.js'
+import { rowString } from '../condition/formIndex.js'
 import { rowCount } from '../condition/formState.js'
+import { pageListMessage, pageStatusMessage } from '../condition/issueMessages.js'
+import { dependentPagesFrom, pageDependentsFingerprint } from '../condition/selectors.js'
 import { showBlockName } from './blockName.js'
 import { translate } from '../translations/index.js'
+
+const pillColors = {
+  unreachable: 'var(--theme-error-500)',
+  blocked: 'var(--theme-warning-500)',
+  incomplete: 'var(--theme-warning-500)',
+} as const
 
 type BlockRowLabelClientProps = ComponentProps<BlockRowLabelClientComponent>
 
@@ -21,7 +32,18 @@ export const QuestionnairePageRowLabel = ({
   const nameEnabled = showBlockName(field, blockType ?? data?.blockType, config.blocksMap)
   const questions = useFormFields(([fields]) => rowCount(fields, `${path}.questions`))
   const groups = useFormFields(([fields]) => rowCount(fields, `${path}.conditionGroups`))
+  const pageId = useFormFields(([fields]) => {
+    const split = path.lastIndexOf('.')
+    return rowString(fields, path.slice(0, split), Number(path.slice(split + 1)), 'id') ?? ''
+  })
+  const status = usePageStatus(pageId || undefined)
+  const tooltip = usePageTooltip({ t }, pageId || undefined)
+  const dependents = dependentPagesFrom(
+    useFormFields(([fields]) => pageDependentsFingerprint(fields, path)),
+  )
   const titleError = useFormFields(([fields]) => fields[`${path}.blockName`]?.errorMessage)
+
+  const pill = decodePageStatus(status)
 
   return (
     <>
@@ -38,6 +60,15 @@ export const QuestionnairePageRowLabel = ({
           )}
         </>
       )}
+      {pill && (
+        <span
+          data-status={status}
+          title={tooltip}
+          style={{ flexShrink: 0, whiteSpace: 'nowrap', color: pillColors[pill.kind] }}
+        >
+          {`⚠️ ${pageStatusMessage({ t }, pill)}`}
+        </span>
+      )}
       <span
         style={{
           marginInlineStart: 'auto',
@@ -51,6 +82,18 @@ export const QuestionnairePageRowLabel = ({
         })}
         {groups > 0 && ` · ${translate({ t }, 'groupCount', { count: groups })}`}
       </span>
+      {dependents.length > 0 && (
+        <span
+          data-used-by="true"
+          title={pageListMessage(
+            { t },
+            dependents.map((page) => page + 1),
+          )}
+          style={{ flexShrink: 0, whiteSpace: 'nowrap', color: 'var(--theme-elevation-500)' }}
+        >
+          {`· ${translate({ t }, 'usedByPages', { count: dependents.length })}`}
+        </span>
+      )}
     </>
   )
 }

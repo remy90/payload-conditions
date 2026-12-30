@@ -70,6 +70,38 @@ export const questionnaireIssueCodes = [
   'unreachablePage',
 ] as const
 export type QuestionnaireIssueCode = (typeof questionnaireIssueCodes)[number]
+export type UnreachableCause =
+  | {
+      kind: 'blockedByPage'
+      /** Immediate upstream unreachable page IDs referenced by this page's conditions. */
+      blockingPageIds: string[]
+      /** Root unreachable page IDs at the top of the cascade chain. */
+      rootPageIds: string[]
+    }
+  | {
+      kind: 'conflict'
+      /** The question whose constraints cannot simultaneously hold. */
+      questionId: string
+      /** Page IDs whose conditions introduce the conflicting constraints (including this page if applicable). */
+      conflictingPageIds: string[]
+    }
+  | {
+      kind: 'impossibleEmpty'
+      /** Required question on an always-shown, non-skippable page used with `is_empty`. */
+      questionId: string
+      groupId?: string
+      conditionId?: string
+    }
+  | {
+      kind: 'allOptionsExcluded'
+      /** Single-select question whose options are all excluded by `not_equals`. */
+      questionId: string
+      conflictingPageIds: string[]
+    }
+  | {
+      /** Unreachable solely because a required `all` group on this page already has a `contradiction`. */
+      kind: 'contradiction'
+    }
 export type QuestionnaireIssue = {
   code: QuestionnaireIssueCode
   message: string
@@ -78,6 +110,7 @@ export type QuestionnaireIssue = {
   optionId?: string
   groupId?: string
   conditionId?: string
+  cause?: UnreachableCause
 }
 
 const singleOperators = ['equals', 'not_equals', 'is_answered', 'is_empty'] as const

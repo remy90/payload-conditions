@@ -9,8 +9,13 @@ type Store = {
   listeners: Set<() => void>
 }
 const store: Store = { fields: {}, listeners: new Set() }
+const dispatch = {}
 const renders = new Map<string, number>()
 const shown = new Map<string, unknown>()
+const labelRenders = { n: 0 }
+const rowLabel = {
+  current: {} as { path: string; rowNumber: number; data: Record<string, unknown> },
+}
 
 const setFields = (update: (fields: FormState) => FormState) => {
   act(() => {
@@ -21,7 +26,7 @@ const setFields = (update: (fields: FormState) => FormState) => {
 
 vi.mock('@payloadcms/ui', () => ({
   // Mirrors use-context-selector: re-render only when the selected value changes by Object.is.
-  useFormFields: (selector: (state: [FormState]) => unknown) => {
+  useFormFields: (selector: (state: [FormState, object]) => unknown) => {
     const subscribe = (listener: () => void) => {
       store.listeners.add(listener)
       return () => store.listeners.delete(listener)
@@ -29,7 +34,7 @@ vi.mock('@payloadcms/ui', () => ({
     let last: { fields: FormState; selected: unknown } | undefined
     return useSyncExternalStore(subscribe, () => {
       if (last?.fields === store.fields) return last.selected
-      const selected = selector([store.fields])
+      const selected = selector([store.fields, dispatch])
       last = { fields: store.fields, selected }
       return selected
     })
@@ -47,6 +52,13 @@ vi.mock('@payloadcms/ui', () => ({
     setModified: () => undefined,
   }),
   useTranslation: () => ({ t: translator }),
+  useConfig: () => ({ config: { blocksMap: {} } }),
+  SectionTitle: () => null,
+  // Both row labels call this once per render, so it counts their renders.
+  useRowLabel: () => {
+    labelRenders.n++
+    return rowLabel.current
+  },
   SelectInput: ({ path, options }: { path: string; options: unknown }) => {
     renders.set(path, (renders.get(path) ?? 0) + 1)
     shown.set(path, options)
@@ -54,12 +66,15 @@ vi.mock('@payloadcms/ui', () => ({
   },
 }))
 
+// Echo the English text so label output is readable. Keys are `plugin-questionnaire:<key>`.
 const translator = (key: string) => key
 const setValue = vi.fn()
 
 const { QuestionCondition } = await import('../src/condition/questionCondition/index.js')
 const { OperatorCondition } = await import('../src/condition/operatorCondition/index.js')
 const { AnswerCondition } = await import('../src/condition/answerCondition/index.js')
+const { QuestionRowLabel } = await import('../src/condition/QuestionRowLabel.js')
+const { QuestionnairePageRowLabel } = await import('../src/blocks/QuestionnairePageRowLabel.js')
 
 const base = 'pages.1.conditionGroups.0.conditions.0'
 const questionPath = `${base}.questionId`
@@ -212,5 +227,63 @@ describe('text source questions', () => {
     mountAll()
     setFields(with_('pages.0.questions.1.label', 'Full name'))
     expect(shown.get(questionPath)).toContainEqual({ value: 'q2', label: 'Full name' })
+  })
+})
+
+describe('row label badges subscribe to their own data', () => {
+  const pageProps = {
+    blockType: 'page',
+    rowLabel: 'Page',
+    rowNumber: 0,
+    field: { name: 'pages', blocks: [{ slug: 'page', fields: [] }] },
+  } as never
+  const mountLabels = () => {
+    rowLabel.current = { path: 'pages.0', rowNumber: 0, data: { blockType: 'page' } }
+    const page = render(<QuestionnairePageRowLabel {...pageProps} />)
+    const pageText = () => page.container.textContent
+    const pageRenders = labelRenders.n
+    rowLabel.current = {
+      path: 'pages.0.questions.0',
+      rowNumber: 0,
+      data: { id: 'q1', label: 'Pick one' },
+    }
+    const question = render(<QuestionRowLabel />)
+    return { pageText, questionText: () => question.container.textContent, pageRenders }
+  }
+  const usedBy = (fields: FormState): FormState => ({
+    ...fields,
+    'pages.1.conditionGroups.0.conditions.0.questionId': { value: 'q1' },
+  })
+
+  beforeEach(() => {
+    labelRenders.n = 0
+    store.fields = usedBy(initial())
+  })
+
+  it('shows Used by on the page row and the question row', () => {
+    const { pageText, questionText } = mountLabels()
+    expect(pageText()).toContain('Used by 1 page')
+    expect(questionText()).toContain('Used by 1 page')
+  })
+
+  it.each([
+    ['questionnaire title', 'title', 'Survey, renamed'],
+    ['a text placeholder', 'pages.2.questions.0.answer.0.placeholder', 'Type here'],
+    ['a page title', 'pages.1.blockName', 'Typed title'],
+  ])('does not re-render either label when %s changes', (_name, path, value) => {
+    mountLabels()
+    const before = labelRenders.n
+    setFields(with_(path, value))
+    expect(labelRenders.n).toBe(before)
+  })
+
+  it('re-renders the labels when a dependent page changes', () => {
+    mountLabels()
+    const before = labelRenders.n
+    setFields((fields) => ({
+      ...fields,
+      'pages.2.conditionGroups.0.conditions.0.questionId': { value: 'q1' },
+    }))
+    expect(labelRenders.n).toBeGreaterThan(before)
   })
 })

@@ -139,15 +139,38 @@ function Respondent({ doc }) {
 
 `next()` stays on the page while it has validation issues. `setAnswer` clears answers on pages that become hidden. When you pass a different questionnaire object, for example from Live Preview, the hook keeps answers whose question and answer type still exist and drops stale option ids. Memoize the questionnaire so the hook does not see a new object every render.
 
+### Explain unreachable pages
+
+Every unreachable page gets one `unreachablePage` issue. Its optional `cause` says why:
+
+| `cause.kind` | Meaning |
+| --- | --- |
+| `blockedByPage` | The page depends on unreachable pages. `blockingPageIds` are the direct ones and `rootPageIds` are the pages at the top of the chain. |
+| `conflict` | Conditions on `questionId` cannot all hold. `conflictingPageIds` lists the pages that set them. |
+| `allOptionsExcluded` | `not_equals` conditions rule out every option of `questionId`. |
+| `impossibleEmpty` | An `is_empty` condition needs a required question on an always-shown page to stay empty. The issue also carries `questionId`, `groupId` and `conditionId`. |
+| `contradiction` | The page is unreachable only because one of its `all` groups already has a `contradiction` issue. |
+
+`summarizeIssues(issues)` returns `{ rootIssues, cascadesByRootPageId }`. `rootIssues` drops the `unreachablePage` issues that only repeat a `contradiction` or a root page. `cascadesByRootPageId` maps each root page id to the later page ids it blocks, so you can show one error with "blocks 19 pages" instead of twenty.
+
+`findPathToPage(questionnaire, pageId, { fillRequired })` returns answers that make a page visible. It returns `undefined` when the page is missing, unreachable or the search runs out of steps. With `fillRequired: true`, required questions on earlier visible pages get an answer too, unless the path needs them empty. Use it to jump to a deep page in a preview.
+
+```ts
+import { checkQuestionnaire, findPathToPage, summarizeIssues } from '@remy90/payload-conditions-engine'
+
+const { rootIssues, cascadesByRootPageId } = summarizeIssues(checkQuestionnaire(questionnaire))
+const answers = findPathToPage(questionnaire, 'page-65', { fillRequired: true })
+```
+
 ## Exports
 
-The root exports the types `Questionnaire`, `Page`, `Question`, `Answer`, `Option`, `Condition`, `ConditionGroup`, `Operator`, `Match`, `Answers`, `AnswerIssue`, `QuestionnaireIssue` and `QuestionnaireIssueCode`, `UnaryOperator`, plus `questionnaireIssueCodes`, `operators`, `unaryOperators`, `isUnaryOperator`, `matchModes`, `operatorsFor` and `labelKey`. The explain and record helpers export `PageExplanation`, `GroupExplanation`, `ConditionExplanation`, `AnswerLabel`, `ExplainOptions`, `OperatorLabels` and `AnswerRecord`.
+The root exports the types `Questionnaire`, `Page`, `Question`, `Answer`, `Option`, `Condition`, `ConditionGroup`, `Operator`, `Match`, `Answers`, `AnswerIssue`, `QuestionnaireIssue`, `QuestionnaireIssueCode`, `UnreachableCause`, `IssueSummary`, `UnaryOperator`, plus the functions `summarizeIssues` and `findPathToPage`, and `questionnaireIssueCodes`, `operators`, `unaryOperators`, `isUnaryOperator`, `matchModes`, `operatorsFor` and `labelKey`. The explain and record helpers export `PageExplanation`, `GroupExplanation`, `ConditionExplanation`, `AnswerLabel`, `ExplainOptions`, `OperatorLabels` and `AnswerRecord`.
 
 The `/payload` entry exports `fromPayloadQuestionnaire`, `firstUsableAnswerIndex` and `StoredQuestionnaire`, `StoredPage`, `StoredQuestion`, `StoredAnswer`, `StoredYesNo`, `StoredChoice`, `StoredText`, `StoredOption`, `StoredConditionGroup`, `StoredCondition`, `StoredUnknownBlock` and `StoredId`.
 
 ## Definition validation
 
-`QuestionnaireIssue` contains `code` and `message`, with row ids such as `pageId`, `questionId`, `optionId`, `groupId` and `conditionId` where available. The codes are:
+`QuestionnaireIssue` contains `code` and `message`, with an optional `cause` on unreachable pages and row ids such as `pageId`, `questionId`, `optionId`, `groupId` and `conditionId` where available. The codes are:
 
 | Codes | Meaning |
 | --- | --- |

@@ -10,7 +10,9 @@ import {
 import { useQuestionnaire } from '@remy90/payload-conditions-engine/react'
 import {
   answerLabels,
+  checkQuestionnaire,
   explainPages,
+  findPathToPage,
   type Question,
   type AnswerIssue,
 } from '@remy90/payload-conditions-engine'
@@ -123,6 +125,18 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
   )
   const explain = useMemo(() => explainPages(questionnaire), [questionnaire])
   const explanations = explain(receiver.answers)
+  // The fill-in path is computed when "Jump here" is clicked. Reachability comes from the check.
+  const unreachablePageIds = useMemo(
+    () =>
+      new Set(
+        checkQuestionnaire(questionnaire).flatMap((issue) =>
+          issue.code === 'unreachablePage' && issue.pageId !== undefined ? [issue.pageId] : [],
+        ),
+      ),
+    [questionnaire],
+  )
+  const [jumpTarget, setJumpTarget] = useState<string>()
+  const [noPathPageId, setNoPathPageId] = useState<string>()
   const summary = answerLabels(questionnaire, receiver.answers)
   const [viewportRef, embla] = useEmblaCarousel({ watchDrag: false, loop: false, duration: 28 }, [
     AutoHeight(),
@@ -167,6 +181,26 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
       headingRef.current?.focus({ preventScroll: true })
     previousQuestionnaire.current = questionnaire
   }, [embla, selectedIndex, questionnaire])
+
+  const jumpTo = (pageId: string) => {
+    const path = findPathToPage(questionnaire, pageId, { fillRequired: true })
+    if (!path) {
+      setNoPathPageId(pageId)
+      return
+    }
+    setNoPathPageId(undefined)
+    receiver.restart()
+    for (const [questionId, values] of path) receiver.setAnswer(questionId, values)
+    setJumpTarget(pageId)
+  }
+
+  useEffect(() => {
+    // The hook has no "go to page" call, so step forward until the target is current.
+    if (!jumpTarget) return
+    if (receiver.currentPage?.id === jumpTarget || receiver.finished) setJumpTarget(undefined)
+    else if (receiver.visiblePages.some((page) => page.id === jumpTarget)) receiver.next()
+    else setJumpTarget(undefined)
+  })
 
   return (
     <main className={styles.app} data-theme={theme}>
@@ -319,6 +353,17 @@ export function QuestionnaireDemo({ document, logicOpen }: Props) {
                     {page.pass ? '✓' : '×'}
                   </span>{' '}
                   {labels.get(page.id)}
+                  {!unreachablePageIds.has(page.id) && (
+                    <button type="button" className={styles.jump} onClick={() => jumpTo(page.id)}>
+                      Jump here
+                    </button>
+                  )}
+                  {noPathPageId === page.id && (
+                    <small className={styles.issue} role="status">
+                      {' '}
+                      No path found within the solver limit
+                    </small>
+                  )}
                   {!!page.groups.length && (
                     <small>
                       {' '}
