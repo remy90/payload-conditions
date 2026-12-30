@@ -15,14 +15,12 @@ Conditional questionnaires for Payload CMS. Editors build pages that show or hid
 
 ## Features
 
-- Pages show only when their conditions match earlier answers. Answers on hidden pages clear themselves.
-- Yes / No, multiple choice and free text answers. Conditions use `equals`, `not_equals`, `in`, `not_in`, `is_answered` and `is_empty`.
-- Publishing checks the definition and blocks contradictions and pages that can never show. The errors appear inline next to the field.
-- Publish errors name the root cause once. One broken page gives one error ("Also blocks 19 later pages."), not twenty.
-- A live logic banner in the editor flags conflicts and unfinished conditions while you edit, with `⚠️` pills and `Used by N pages` badges on collapsed rows. Draft saves still go through.
-- Opt-in localization. Labels, option text and placeholders translate per locale. Ids and conditions stay shared, so one logic graph serves every locale.
-- A headless React hook, `useQuestionnaire`, and plain functions for logic explanations and answer serialization.
-- Admin UI in English, German, Spanish, French, Dutch, Portuguese and Japanese.
+- **Pages show only when their conditions match earlier answers**. Answers on hidden pages clear themselves.
+- **Yes / No, multiple choice and free text answers**. Conditions use `equals`, `not_equals`, `in`, `not_in`, `is_answered` and `is_empty`.
+- **Publishing validates page conditions and warns of contradictions.** The errors appear inline next to the field.
+- **Opt-in localization**. Labels, option text and placeholders translate per locale. Ids and conditions stay shared, so one logic graph serves every locale.
+- **A headless React hook**, `useQuestionnaire`, and plain functions for logic explanations and answer serialization.
+- **Admin UI translated** English, German, Spanish, French, Dutch, Portuguese and Japanese.
 - `collectionOverrides` changes the slug, access, extra fields and hooks without rebuilding the collection.
 
 ## Packages
@@ -71,7 +69,7 @@ Rules:
 
 ## Quick start
 
-The two packages usually live in different `package.json` files. Install the plugin where your Payload config lives:
+Install the plugin where your Payload config lives:
 
 ```sh
 npm install @remy90/payload-conditions-plugin
@@ -120,8 +118,6 @@ The plugin README covers configuration, localization and the stored schema. The 
 | Plugin                     | Payload and `@payloadcms/ui` `^3.90.0`, React 19. Node follows Payload's own `engines` field. |
 | Engine root and `/payload` | Any ES2022 runtime: Node, Bun, etc                                                            |
 | Engine `/react`            | React 18 or 19.                                                                               |
-
-Payload 4 is in beta. The engine needs no changes for it. The plugin needs a small port for the new `definePlugin` options shape and admin field types, which will ship as a new major once v4 is stable.
 
 ## Demo
 
